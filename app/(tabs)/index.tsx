@@ -1,0 +1,108 @@
+// Home (mockup-03-home.png, dark: mockup-15-home-dark.png)
+import { router } from "expo-router";
+import { ScrollView, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import Avatar from "@/components/Avatar";
+import Button from "@/components/Button";
+import RoundRow from "@/components/RoundRow";
+import Stat from "@/components/Stat";
+import { useSession } from "@/services/session";
+import { useTheme } from "@/theme";
+
+// TODO: sample data until rounds are stored in SQLite (ARCHITECTURE.md §6) and location is wired up
+const SAMPLE = {
+  handicap: 14.2,
+  nearbyCourse: { name: "Pine Ridge Golf Club", distanceKm: 2.4 },
+  stats: [
+    { value: "88", label: "Avg score" },
+    { value: "52%", label: "Fairways" },
+    { value: "32", label: "Putts / rd" },
+  ],
+  recentRounds: [
+    { id: "1", course: "Pine Ridge Golf Club", date: "Oct 25", holes: 18, score: 86 },
+    { id: "2", course: "Willow Creek Links", date: "Oct 18", holes: 18, score: 91 },
+  ],
+};
+
+function greeting(hour = new Date().getHours()) {
+  if (hour < 12) return "Good morning,";
+  if (hour < 18) return "Good afternoon,";
+  return "Good evening,";
+}
+
+export default function Home() {
+  const { colors, type, radius, screenPadding, space } = useTheme();
+  const { user } = useSession();
+  const name = user?.name ?? "Golfer";
+
+  return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView contentContainerStyle={{ padding: screenPadding, gap: space(2) }}>
+        {/* Header */}
+        <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+          <View style={{ flex: 1, gap: space(0.5) }}>
+            <Text style={[type.body, { color: colors.muted, fontSize: 18 }]}>{greeting()}</Text>
+            <Text style={[type.display, { color: colors.text }]} numberOfLines={1}>
+              {name}
+            </Text>
+          </View>
+          {/* Profile screen not built yet */}
+          <Avatar name={name} size={48} />
+        </View>
+
+        <View
+          style={{
+            alignSelf: "flex-start",
+            paddingHorizontal: space(2),
+            paddingVertical: space(1),
+            borderRadius: radius.pill,
+            backgroundColor: colors.skyTint,
+          }}
+        >
+          <Text style={[type.label, { color: colors.skyText }]}>Handicap {SAMPLE.handicap}</Text>
+        </View>
+
+        {/* Start round card */}
+        <View
+          style={{
+            padding: space(3),
+            gap: space(1),
+            borderRadius: radius.xl,
+            backgroundColor: colors.primary,
+          }}
+        >
+          <Text style={[type.title, { color: colors.onPrimary }]}>Ready to play?</Text>
+          <Text style={[type.body, { color: colors.onPrimary, opacity: 0.85 }]}>
+            {SAMPLE.nearbyCourse.name} is {SAMPLE.nearbyCourse.distanceKm} km away
+          </Text>
+          <Button
+            label="Start Round"
+            variant="accent"
+            onPress={() => router.push("/play")}
+            style={{ marginTop: space(3) }}
+          />
+        </View>
+
+        {/* Stats */}
+        <Text style={[type.heading, { color: colors.text, fontSize: 22, marginTop: space(1) }]}>
+          Your stats
+        </Text>
+        <View style={{ flexDirection: "row", gap: space(1.5) }}>
+          {SAMPLE.stats.map((s) => (
+            <Stat key={s.label} value={s.value} label={s.label} />
+          ))}
+        </View>
+
+        {/* Recent rounds */}
+        <Text style={[type.heading, { color: colors.text, fontSize: 22, marginTop: space(1) }]}>
+          Recent rounds
+        </Text>
+        <View style={{ gap: space(1.5) }}>
+          {SAMPLE.recentRounds.map((r) => (
+            <RoundRow key={r.id} course={r.course} date={r.date} holes={r.holes} score={r.score} />
+          ))}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
