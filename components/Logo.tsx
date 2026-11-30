@@ -1,5 +1,3 @@
-// Logo.tsx — the TeeMetric flag mark (design/assets/logo/logo-mark.svg) drawn with plain Views,
-// so no SVG library is needed. Proportions come from the SVG's 140 x 140 viewBox.
 import { View } from "react-native";
 import { useTheme } from "../theme";
 
