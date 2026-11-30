@@ -1,4 +1,4 @@
-// Avatar.tsx — round initial badge (Figma: Avatar)
+
 import { Pressable, Text } from "react-native";
 import { useTheme } from "../theme";
 
