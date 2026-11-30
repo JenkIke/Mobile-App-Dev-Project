@@ -1,4 +1,3 @@
-// spacing.ts — layout tokens from the Figma file
 import { Platform, type ViewStyle } from 'react-native';
 
 /** 8-pt grid: space(1) = 8, space(2) = 16, space(3) = 24 ... */

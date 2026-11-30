@@ -31,7 +31,6 @@ type Session = {
 
 const SessionContext = createContext<Session | null>(null);
 
-/** "evgeny.k@mail.com" -> "Evgeny" */
 function nameFromEmail(email: string): string {
   const first = email.split("@")[0].split(/[._-]/)[0];
   return first ? first[0].toUpperCase() + first.slice(1) : "Golfer";
