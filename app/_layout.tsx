@@ -21,13 +21,15 @@ function RootStack() {
 
   // Protected groups: signed-out users only reach (auth), signed-in users only reach (tabs).
   // Signing in or out swaps groups automatically.
+  // redirectTo must be a real page: without it the web URL becomes "/(auth)", which doesn't exist.
   return (
     <ThemeProvider value={navigationTheme}>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={signedIn}>
+        <Stack.Protected guard={signedIn} redirectTo="/splash">
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="round" />
         </Stack.Protected>
-        <Stack.Protected guard={!signedIn}>
+        <Stack.Protected guard={!signedIn} redirectTo="/">
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>

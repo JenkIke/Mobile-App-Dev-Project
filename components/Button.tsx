@@ -1,3 +1,5 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { type ComponentProps } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -18,6 +20,8 @@ type ButtonProps = {
   disabled?: boolean;
   /** Shows a spinner instead of the label and blocks taps */
   loading?: boolean;
+  /** Ionicons name shown before the label */
+  icon?: ComponentProps<typeof Ionicons>["name"];
 };
 
 export default function Button({
@@ -27,6 +31,7 @@ export default function Button({
   style,
   disabled = false,
   loading = false,
+  icon,
 }: ButtonProps) {
   const { colors, type, radius } = useTheme();
   const styles = {
@@ -50,6 +55,8 @@ export default function Button({
           borderWidth: 1.5,
           backgroundColor: styles.bg,
           borderColor: styles.border,
+          flexDirection: "row",
+          gap: 8,
           alignItems: "center",
           justifyContent: "center",
           opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
@@ -60,7 +67,10 @@ export default function Button({
       {loading ? (
         <ActivityIndicator color={styles.fg} />
       ) : (
-        <Text style={[type.label, { color: styles.fg }]}>{label}</Text>
+        <>
+          {icon && <Ionicons name={icon} size={18} color={styles.fg} />}
+          <Text style={[type.label, { color: styles.fg }]}>{label}</Text>
+        </>
       )}
     </Pressable>
   );

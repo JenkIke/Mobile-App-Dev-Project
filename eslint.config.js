@@ -8,6 +8,6 @@ module.exports = defineConfig([
   // Must come last: turns off ESLint rules that would conflict with Prettier formatting.
   prettierConfig,
   {
-    ignores: ["dist/*"],
+    ignores: ["dist/*", "supabase/functions/*"],
   },
 ]);
