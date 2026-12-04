@@ -17,6 +17,8 @@ export const lightColors = {
   skyText: "#0A6AA1", // small blue text, links
   skyTint: "#E4F4FD", // info chips, tip boxes
   danger: "#D32F2F", // errors, delete
+  success: "#2E7D32", // saved confirmations, scores under par
+  warning: "#E65100", // weak GPS signal, unscored holes
   heroBg: "#0F2E14", // Splash + Hole View background (dark green)
   onHero: "#FFFFFF", // main text on heroBg
   onHeroMuted: "#C8E6C9", // secondary text on heroBg
@@ -44,6 +46,8 @@ export const darkColors: ColorTokens = {
   skyText: "#7CC8F0",
   skyTint: "#12303F",
   danger: "#EF5350",
+  success: "#81C784",
+  warning: "#FFB74D",
   heroBg: "#0A120D",
   onHero: "#E8F0EA",
   onHeroMuted: "#9DADA3",
