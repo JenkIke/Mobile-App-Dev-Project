@@ -1,6 +1,7 @@
 import { Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
+import { BagProvider } from "@/services/bag";
 import { SessionProvider, useSession } from "@/services/session";
 import { AppThemeProvider, useTheme } from "@/theme";
 
@@ -40,9 +41,11 @@ function RootStack() {
 export default function RootLayout() {
   return (
     <SessionProvider>
-      <AppThemeProvider>
-        <RootStack />
-      </AppThemeProvider>
+      <BagProvider>
+        <AppThemeProvider>
+          <RootStack />
+        </AppThemeProvider>
+      </BagProvider>
     </SessionProvider>
   );
 }
