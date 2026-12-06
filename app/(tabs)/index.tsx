@@ -1,6 +1,6 @@
 // Home (mockup-03-home.png, dark: mockup-15-home-dark.png)
 import { router } from "expo-router";
-import { ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Avatar from "@/components/Avatar";
 import Button from "@/components/Button";
@@ -34,7 +34,7 @@ export default function Home() {
   const { colors, type, radius, screenPadding, space } = useTheme();
   const { user } = useSession();
   const name = user?.name ?? "Golfer";
-
+  const userId = user?.id ?? null;
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: screenPadding, gap: space(2) }}>
@@ -46,8 +46,21 @@ export default function Home() {
               {name}
             </Text>
           </View>
-          {/* Profile screen not built yet */}
-          <Avatar name={name} size={48} />
+          <Pressable
+            onPress={() => router.push("/profile")}
+            accessibilityRole="button"
+            accessibilityLabel="Open profile"
+            style={({ pressed }) => ({
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            {/* Open the user's profile */}
+            <Avatar
+              name={name}
+              size={48}
+              onPress={() => router.push("/profile")}
+            />
+          </Pressable>
         </View>
 
         <View
