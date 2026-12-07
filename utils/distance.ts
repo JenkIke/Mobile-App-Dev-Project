@@ -21,3 +21,15 @@ export function formatDistance(meters: number): string {
   const km = meters / 1000;
   return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
 }
+
+/** Format a golf shot or hole distance. */
+export function formatGolfDistance(
+  meters: number,
+  units: "yards" | "metres" = "yards"
+): string {
+  if (units === "yards") {
+    return `${Math.round(meters / 0.9144)} yd`;
+  }
+
+  return `${Math.round(meters)} m`;
+}

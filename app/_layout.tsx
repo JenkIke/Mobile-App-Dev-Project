@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { BagProvider } from "@/services/bag";
 import { SessionProvider, useSession } from "@/services/session";
 import { AppThemeProvider, useTheme } from "@/theme";
+import { ProfileProvider } from "@/services/profile";
 
 // Keep the native splash up until we know whether a saved login exists,
 // so signed-in users don't see the landing page flash first.
@@ -29,7 +30,6 @@ function RootStack() {
         <Stack.Protected guard={signedIn} redirectTo="/splash">
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="round" />
-          <Stack.Screen name="profile" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn} redirectTo="/">
           <Stack.Screen name="(auth)" />
@@ -42,11 +42,13 @@ function RootStack() {
 export default function RootLayout() {
   return (
     <SessionProvider>
-      <BagProvider>
-        <AppThemeProvider>
-          <RootStack />
-        </AppThemeProvider>
-      </BagProvider>
+      <ProfileProvider>
+        <BagProvider>
+          <AppThemeProvider>
+            <RootStack />
+          </AppThemeProvider>
+        </BagProvider>
+      </ProfileProvider>
     </SessionProvider>
   );
 }

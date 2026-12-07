@@ -7,7 +7,6 @@ import { supabase } from "./supabase";
 export type User = {
   id: string | null;
   name: string;
-  fullName: string;
   email: string | null; // null for guests
   isGuest: boolean;
 };
@@ -38,17 +37,18 @@ function nameFromEmail(email: string): string {
   return first ? first[0].toUpperCase() + first.slice(1) : "Golfer";
 }
 
-function toUser(session: SupabaseSession | null): User | null {
+function toUser( session: SupabaseSession | null ): User | null {
   if (!session) return null;
   const email = session.user.email ?? "";
   const metadataName = session.user.user_metadata?.full_name;
-  const fullName =
-    typeof metadataName === "string" && metadataName.trim()
-      ? metadataName.trim()
-      : nameFromEmail(email);
+  const name = typeof metadataName === "string" && metadataName.trim() ? metadataName.trim(): nameFromEmail(email);
 
-  const firstName = fullName.split(/\s+/)[0];
-  return { id: session.user.id, name: firstName, fullName, email, isGuest: false };
+  return {
+    id: session.user.id,
+    name,
+    email,
+    isGuest: false,
+  };
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -94,7 +94,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.resend({ type: "signup", email });
         if (error) throw new Error(error.message);
       },
-      signInAsGuest: () => setGuest({ id: null, name: "Golfer", fullName: "Guest Golfer", email: null, isGuest: true }),
+      signInAsGuest: () => setGuest({ id: null, name: "Golfer", email: null, isGuest: true }),
       signOut: async () => {
         if (account) {
           const { error } = await supabase.auth.signOut();

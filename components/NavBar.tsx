@@ -13,6 +13,7 @@ const TABS: Record<string, { label: string; icon: IconName; iconOutline: IconNam
   play: { label: "Play", icon: "golf", iconOutline: "golf-outline" },
   bag: { label: "Bag", icon: "bag-handle", iconOutline: "bag-handle-outline" },
   stats: { label: "Stats", icon: "stats-chart", iconOutline: "stats-chart-outline" },
+  profile: { label: "Profile", icon: "person", iconOutline: "person-outline" },
 };
 
 export default function NavBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {

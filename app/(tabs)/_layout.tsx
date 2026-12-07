@@ -9,6 +9,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="play" />
       <Tabs.Screen name="bag" />
       <Tabs.Screen name="stats" />
+      <Tabs.Screen name="profile" />
     </Tabs>
   );
 }
