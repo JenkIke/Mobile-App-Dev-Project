@@ -8,10 +8,10 @@ import RoundRow from "@/components/RoundRow";
 import Stat from "@/components/Stat";
 import { useSession } from "@/services/session";
 import { useTheme } from "@/theme";
+import { useProfile } from "@/services/profile";
 
 // TODO: sample data until rounds are stored in SQLite (ARCHITECTURE.md §6) and location is wired up
 const SAMPLE = {
-  handicap: 14.2,
   nearbyCourse: { name: "Pine Ridge Golf Club", distanceKm: 2.4 },
   stats: [
     { value: "88", label: "Avg score" },
@@ -33,8 +33,25 @@ function greeting(hour = new Date().getHours()) {
 export default function Home() {
   const { colors, type, radius, screenPadding, space } = useTheme();
   const { user } = useSession();
-  const name = user?.name ?? "Golfer";
-  const userId = user?.id ?? null;
+  const { profile } = useProfile();
+
+  const displayName =
+    profile?.display_name ??
+    user?.name ??
+    "Golfer";
+
+  const name =
+    displayName.trim().split(/\s+/)[0] ||
+    "Golfer";
+
+  const handicap = profile?.handicap ?? null;
+
+  const handicapLabel =
+    handicap === null
+      ? "Handicap not set"
+      : handicap < 0
+        ? `Handicap +${Math.abs(handicap).toFixed(1)}`
+        : `Handicap ${handicap.toFixed(1)}`;
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: screenPadding, gap: space(2) }}>
@@ -47,7 +64,7 @@ export default function Home() {
             </Text>
           </View>
           <Pressable
-            onPress={() => router.push("/profile")}
+            onPress={() => router.navigate("/profile")}
             accessibilityRole="button"
             accessibilityLabel="Open profile"
             style={({ pressed }) => ({
@@ -56,9 +73,9 @@ export default function Home() {
           >
             {/* Open the user's profile */}
             <Avatar
-              name={name}
+              name={displayName}
               size={48}
-              onPress={() => router.push("/profile")}
+              onPress={() => router.navigate("/profile")}
             />
           </Pressable>
         </View>
@@ -72,7 +89,9 @@ export default function Home() {
             backgroundColor: colors.skyTint,
           }}
         >
-          <Text style={[type.label, { color: colors.skyText }]}>Handicap {SAMPLE.handicap}</Text>
+          <Text
+            style = {[type.label, { color: colors.skyText }, ]}>{handicapLabel}
+          </Text>
         </View>
 
         {/* Start round card */}
