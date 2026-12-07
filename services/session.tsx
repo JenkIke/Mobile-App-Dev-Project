@@ -5,7 +5,9 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { supabase } from "./supabase";
 
 export type User = {
+  id: string | null;
   name: string;
+  fullName: string;
   email: string | null; // null for guests
   isGuest: boolean;
 };
@@ -39,9 +41,14 @@ function nameFromEmail(email: string): string {
 function toUser(session: SupabaseSession | null): User | null {
   if (!session) return null;
   const email = session.user.email ?? "";
-  const fullName = session.user.user_metadata?.full_name as string | undefined;
-  const firstName = fullName?.trim().split(/\s+/)[0];
-  return { name: firstName || nameFromEmail(email), email, isGuest: false };
+  const metadataName = session.user.user_metadata?.full_name;
+  const fullName =
+    typeof metadataName === "string" && metadataName.trim()
+      ? metadataName.trim()
+      : nameFromEmail(email);
+
+  const firstName = fullName.split(/\s+/)[0];
+  return { id: session.user.id, name: firstName, fullName, email, isGuest: false };
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -54,6 +61,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     supabase.auth
       .getSession()
       .then(({ data }) => setAccount(toUser(data.session)))
+      .catch(() => setAccount(null))
       .finally(() => setLoading(false));
 
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -66,6 +74,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       user: account ?? guest,
       loading,
+
       signIn: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw new Error(error.message);
@@ -85,16 +94,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.resend({ type: "signup", email });
         if (error) throw new Error(error.message);
       },
-      signInAsGuest: () => setGuest({ name: "Golfer", email: null, isGuest: true }),
+      signInAsGuest: () => setGuest({ id: null, name: "Golfer", fullName: "Guest Golfer", email: null, isGuest: true }),
       signOut: async () => {
+        if (account) {
+          const { error } = await supabase.auth.signOut();
+
+          if (error) throw new Error(error.message);
+
+          setAccount(null);
+        }
+
         setGuest(null);
-        if (account) await supabase.auth.signOut();
       },
     }),
-    [account, guest, loading],
+    [account, guest, loading]
   );
 
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider value={value}>
+      {children}
+    </SessionContext.Provider>
+  );
 }
 
 export function useSession(): Session {

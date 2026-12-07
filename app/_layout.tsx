@@ -29,6 +29,7 @@ function RootStack() {
         <Stack.Protected guard={signedIn} redirectTo="/splash">
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="round" />
+          <Stack.Screen name="profile" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn} redirectTo="/">
           <Stack.Screen name="(auth)" />
