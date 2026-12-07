@@ -2,6 +2,7 @@ import { Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { BagProvider } from "@/services/bag";
+import { RoundsProvider } from "@/services/rounds";
 import { SessionProvider, useSession } from "@/services/session";
 import { AppThemeProvider, useTheme } from "@/theme";
 import { ProfileProvider } from "@/services/profile";
