@@ -1,11 +1,12 @@
 // CourseMap.tsx — map of courses with the golfer's position. Tapping a pin selects the course,
 // which moves it to the top of the list. (Web uses CourseMap.web.tsx.)
 import { useEffect, useRef } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE, type MapStyleElement } from "react-native-maps";
 import { ACCESS_LABEL, type NearbyCourse } from "@/services/courses";
 import type { LatLng } from "@/utils/distance";
 import { useTheme } from "../theme";
+import { pinColorName } from "./CourseLegend";
 
 export type CourseMapProps = {
   position: LatLng | null;
@@ -46,23 +47,17 @@ export default function CourseMap({
     });
   }, [courses, position]);
 
-  // Pin colours follow the access badges: green public, blue semi-private, grey otherwise
-  const pinColor = (c: NearbyCourse) =>
-    c.access === "public"
-      ? colors.primary
-      : c.access === "semi_private"
-        ? colors.sky
-        : colors.muted;
-
   const start = position ?? courses[0];
 
   return (
     <View style={{ height, borderRadius: radius.lg, overflow: "hidden" }}>
       <MapView
         ref={map}
-        provider={PROVIDER_GOOGLE}
+        // Google Maps on Android; Apple Maps on iPhone (Expo Go on iOS can't show Google Maps)
+        provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
         style={{ flex: 1 }}
         customMapStyle={isDark ? DARK_MAP : []}
+        userInterfaceStyle={isDark ? "dark" : "light"}
         showsUserLocation
         showsMyLocationButton={false}
         toolbarEnabled={false}
@@ -77,17 +72,35 @@ export default function CourseMap({
             : undefined
         }
       >
-        {courses.map((c) => (
-          <Marker
-            // Changing the key redraws the pin, so its colour updates when selected
-            key={`${c.id}-${c.id === selectedId}`}
-            coordinate={{ latitude: c.latitude, longitude: c.longitude }}
-            title={c.name}
-            description={ACCESS_LABEL[c.access]}
-            pinColor={c.id === selectedId ? colors.accent : pinColor(c)}
-            onPress={() => onSelect(c)}
-          />
-        ))}
+        {courses.map((c) => {
+          const selected = c.id === selectedId;
+          const size = selected ? 24 : 16;
+          return (
+            <Marker
+              // Changing the key redraws the pin, so it grows when selected
+              key={`${c.id}-${selected}`}
+              coordinate={{ latitude: c.latitude, longitude: c.longitude }}
+              title={c.name}
+              description={ACCESS_LABEL[c.access]}
+              anchor={{ x: 0.5, y: 0.5 }}
+              tracksViewChanges={false}
+              zIndex={selected ? 2 : 1}
+              onPress={() => onSelect(c)}
+            >
+              {/* A dot in the legend colour (Android pins can't be grey, so draw our own) */}
+              <View
+                style={{
+                  width: size,
+                  height: size,
+                  borderRadius: size / 2,
+                  borderWidth: selected ? 3 : 2,
+                  borderColor: "#FFFFFF",
+                  backgroundColor: colors[pinColorName(c)],
+                }}
+              />
+            </Marker>
+          );
+        })}
       </MapView>
     </View>
   );

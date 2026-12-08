@@ -7,12 +7,16 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-nati
 import { SafeAreaView } from "react-native-safe-area-context";
 import BackHeader from "@/components/BackHeader";
 import Button from "@/components/Button";
+import Chip from "@/components/Chip";
 import ScoreGrid from "@/components/ScoreGrid";
+import ShotMap from "@/components/ShotMap";
 import Stat from "@/components/Stat";
 import { useRounds } from "@/services/rounds";
 import { useTheme } from "@/theme";
+import type { HoleScore } from "@/types/round";
 import { confirmAction } from "@/utils/confirm";
 import { formatDayDate } from "@/utils/date";
+import { yardsBetween } from "@/utils/distance";
 import {
   fairways,
   formatRatio,
@@ -43,6 +47,7 @@ export default function RoundDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getRound, deleteRound, loading } = useRounds();
   const [error, setError] = useState<string | null>(null);
+  const [mapHole, setMapHole] = useState<number | null>(null);
   const round = getRound(id);
 
   if (!round) {
@@ -141,6 +146,8 @@ export default function RoundDetails() {
           {putts !== null ? `  •  ${putts} putts` : ""}
         </Text>
 
+        <ShotMapSection holes={holes} selected={mapHole} onSelect={setMapHole} />
+
         {error && (
           <Text accessibilityRole="alert" style={[type.body, { color: colors.danger }]}>
             {error}
@@ -168,5 +175,73 @@ export default function RoundDetails() {
         </Pressable>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Where each shot and putt was played from, for holes played with GPS tracking */
+function ShotMapSection({
+  holes,
+  selected,
+  onSelect,
+}: {
+  holes: HoleScore[];
+  selected: number | null;
+  onSelect: (hole: number) => void;
+}) {
+  const { colors, type, space } = useTheme();
+  const tracked = holes.filter((h) => h.track && h.track.shots.length > 0);
+  if (tracked.length === 0) return null;
+  const hole = tracked.find((h) => h.number === selected) ?? tracked[0];
+  const track = hole.track!;
+  const putts = track.shots.filter((s) => s.putt);
+  const holed = track.shots[track.shots.length - 1]?.holed;
+  const puttText = !holed
+    ? `Not finished with "In the hole", so putts aren't counted.`
+    : putts.length === 0
+      ? "Holed from off the green, no putts."
+      : `${putts.length} ${putts.length === 1 ? "putt" : "putts"}, from ` +
+        putts.map((p) => `${yardsBetween(p, track.pin)} yds`).join(", ") +
+        ".";
+
+  const dot = (color: string, text: string) => (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      <View
+        style={{
+          width: 12,
+          height: 12,
+          borderRadius: 6,
+          borderWidth: 1.5,
+          borderColor: "#FFFFFF",
+          backgroundColor: color,
+        }}
+      />
+      <Text style={[type.caption, { color: colors.muted }]}>{text}</Text>
+    </View>
+  );
+
+  return (
+    <View style={{ gap: space(1) }}>
+      <Text accessibilityRole="header" style={[type.heading, { color: colors.text, fontSize: 20 }]}>
+        Shot map
+      </Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View style={{ flexDirection: "row", gap: space(1) }}>
+          {tracked.map((h) => (
+            <Chip
+              key={h.number}
+              label={`Hole ${h.number}`}
+              selected={h.number === hole.number}
+              onPress={() => onSelect(h.number)}
+            />
+          ))}
+        </View>
+      </ScrollView>
+      <ShotMap key={hole.number} track={track} />
+      <View style={{ flexDirection: "row", gap: space(2) }}>
+        {dot(colors.sky, "Shot")}
+        {dot(colors.accent, "Putt")}
+      </View>
+      <Text style={[type.body, { color: colors.muted }]}>{puttText}</Text>
+    </View>
   );
 }

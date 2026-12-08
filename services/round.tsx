@@ -1,0 +1,197 @@
+// round.tsx — the round being played: which course, and the shots marked on each hole.
+// Kept in memory while playing; Finish round saves it with useRounds (services/rounds.tsx).
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import type { HoleScore, Round as SavedRound } from "@/types/round";
+import { todayISO } from "@/utils/date";
+import { pathYards, type LatLng } from "@/utils/distance";
+import {
+  courseHoleData,
+  courseLayout,
+  isOnGreen,
+  TEST_COURSE_ID,
+  type CourseLayout,
+  type Hole,
+} from "./courseHoles";
+import { newRoundId } from "./rounds";
+
+export type Shot = LatLng & {
+  /** GPS accuracy in metres when the shot was marked */
+  accuracy: number | null;
+  time: number;
+  /** The stroke from here went in (tapped "In the hole"); always the hole's last shot */
+  holed?: boolean;
+};
+
+/** true once the golfer tapped "In the hole" on this hole */
+export const isHoled = (shots: Shot[] | undefined) => !!shots?.[shots.length - 1]?.holed;
+
+/**
+ * Putts and green in regulation from the marked shots, once the hole is finished. Each shot is
+ * where a stroke was played from, so shots on the green are putts, and the green was reached in
+ * regulation when the first shot from it came within par - 2 strokes (or the ball went in by then).
+ */
+export function holeStats(hole: Hole, shots: Shot[]): { putts: number; gir: boolean } | null {
+  if (!isHoled(shots) || hole.par == null) return null;
+  const putts = shots.filter((s) => isOnGreen(s, hole)).length;
+  const firstOnGreen = shots.findIndex((s) => isOnGreen(s, hole));
+  const reached = firstOnGreen === -1 ? shots.length : firstOnGreen;
+  return { putts, gir: reached <= hole.par - 2 };
+}
+
+type Round = {
+  course: CourseLayout | null;
+  /** Shots per hole number, in the order they were marked */
+  shots: Record<number, Shot[]>;
+  /** Returns false when the course has no hole data */
+  start: (placeId: string, layoutIndex?: number) => boolean;
+  /** Starts a round on a course built in the app (the test course) */
+  startCourse: (layout: CourseLayout) => void;
+  /** Moves a hole's pin (and its green with it). Used on the test course. */
+  movePin: (hole: number, pin: LatLng) => void;
+  /** Holes the golfer picked up on (an X) instead of holing out */
+  pickedUp: Record<number, boolean>;
+  markShot: (hole: number, shot: Shot) => void;
+  /** Takes back the last shot, or the X when the hole was picked up */
+  undoShot: (hole: number) => void;
+  /** Gives up on the hole: it scores an X and the golfer can move on */
+  pickUp: (hole: number) => void;
+  end: () => void;
+};
+
+const RoundContext = createContext<Round | null>(null);
+
+export function RoundProvider({ children }: { children: ReactNode }) {
+  const [course, setCourse] = useState<CourseLayout | null>(null);
+  const [shots, setShots] = useState<Record<number, Shot[]>>({});
+  const [pickedUp, setPickedUp] = useState<Record<number, boolean>>({});
+
+  const value = useMemo<Round>(
+    () => ({
+      course,
+      shots,
+      pickedUp,
+      start: (placeId, layoutIndex = 0) => {
+        const layout = courseLayout(placeId, layoutIndex);
+        if (!layout) return false;
+        setCourse(layout);
+        setShots({});
+        setPickedUp({});
+        return true;
+      },
+      startCourse: (layout) => {
+        setCourse(layout);
+        setShots({});
+        setPickedUp({});
+      },
+      movePin: (number, pin) =>
+        setCourse((current) => {
+          if (!current) return current;
+          return {
+            ...current,
+            holes: current.holes.map((h) => {
+              if (h.number !== number) return h;
+              const dLat = pin.latitude - h.pin.latitude;
+              const dLng = pin.longitude - h.pin.longitude;
+              return {
+                ...h,
+                pin,
+                path: [...h.path.slice(0, -1), pin],
+                green:
+                  h.green?.map((p) => ({
+                    latitude: p.latitude + dLat,
+                    longitude: p.longitude + dLng,
+                  })) ?? null,
+              };
+            }),
+          };
+        }),
+      markShot: (hole, shot) =>
+        setShots((current) => ({ ...current, [hole]: [...(current[hole] ?? []), shot] })),
+      undoShot: (hole) => {
+        if (pickedUp[hole]) {
+          setPickedUp((current) => ({ ...current, [hole]: false }));
+          return;
+        }
+        setShots((current) => ({ ...current, [hole]: (current[hole] ?? []).slice(0, -1) }));
+      },
+      pickUp: (hole) => setPickedUp((current) => ({ ...current, [hole]: true })),
+      end: () => {
+        setCourse(null);
+        setShots({});
+        setPickedUp({});
+      },
+    }),
+    [course, shots, pickedUp],
+  );
+
+  return <RoundContext.Provider value={value}>{children}</RoundContext.Provider>;
+}
+
+export function useRound(): Round {
+  const round = useContext(RoundContext);
+  if (!round) throw new Error("useRound must be used inside <RoundProvider>");
+  return round;
+}
+
+const point = ({ latitude, longitude }: LatLng) => ({ latitude, longitude });
+
+/** Total shots marked in the round */
+export const shotCount = (shots: Record<number, Shot[]>) =>
+  Object.values(shots).reduce((sum, s) => sum + s.length, 0);
+
+/**
+ * The round as a saved round for Stats. Every Mark Shot is one stroke, so a hole's score is the
+ * number of shots marked on it; holes with none are left unscored. Putts and greens in
+ * regulation are filled in for holes finished with "In the hole"; fairways aren't tracked yet, so
+ * they can be added later with Edit Scores.
+ *
+ * Picked-up holes (an X) count as a double bogey, or one more than the shots marked if that's
+ * higher, so the round still adds up; they're flagged so the scorecard can show the X.
+ */
+export function toSavedRound(
+  course: CourseLayout,
+  shots: Record<number, Shot[]>,
+  pickedUp: Record<number, boolean> = {},
+): SavedRound {
+  const now = new Date().toISOString();
+  const several = (courseHoleData(course.placeId)?.layouts.length ?? 0) > 1;
+  const holes: HoleScore[] = course.holes.map((h) => {
+    const marked = shots[h.number]?.length ?? 0;
+    const holeShots = shots[h.number] ?? [];
+    const stats = holeStats(h, holeShots);
+    const x = !!pickedUp[h.number] && !isHoled(holeShots);
+    return {
+      number: h.number,
+      par: h.par ?? 4,
+      yards: pathYards(h.path),
+      strokes: x ? Math.max(marked + 1, (h.par ?? 4) + 2) : marked > 0 ? marked : null,
+      ...(x && { pickedUp: true }),
+      putts: stats?.putts ?? null,
+      fairwayHit: null,
+      gir: stats?.gir ?? null,
+      track: holeShots.length
+        ? {
+            tee: point(h.tee),
+            pin: point(h.pin),
+            green: h.green?.map(point) ?? null,
+            shots: holeShots.map((s) => ({
+              ...point(s),
+              putt: isOnGreen(s, h),
+              holed: !!s.holed,
+            })),
+          }
+        : undefined,
+    };
+  });
+  return {
+    id: newRoundId(),
+    courseName: several ? `${course.courseName} (${course.name})` : course.courseName,
+    courseId: course.placeId === TEST_COURSE_ID ? null : course.placeId,
+    playedOn: todayISO(),
+    holesPlayed: course.holes.length > 9 ? "18" : "front9",
+    tees: null,
+    holes,
+    createdAt: now,
+    updatedAt: now,
+  };
+}

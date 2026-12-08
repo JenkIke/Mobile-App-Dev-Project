@@ -45,9 +45,11 @@ export default function RootLayout() {
     <SessionProvider>
       <ProfileProvider>
         <BagProvider>
-          <AppThemeProvider>
-            <RootStack />
-          </AppThemeProvider>
+          <RoundsProvider>
+            <AppThemeProvider>
+              <RootStack />
+            </AppThemeProvider>
+          </RoundsProvider>
         </BagProvider>
       </ProfileProvider>
     </SessionProvider>

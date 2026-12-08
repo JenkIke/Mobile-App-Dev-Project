@@ -47,7 +47,11 @@ export default function ScoreGrid({ holes, selectedHole, onSelectHole }: Props) 
             accessibilityRole={onSelectHole ? "button" : undefined}
             accessibilityState={onSelectHole ? { selected } : undefined}
             accessibilityLabel={`Hole ${hole.number}, par ${hole.par}, ${
-              scored ? `score ${hole.strokes}` : "not scored"
+              scored
+                ? hole.pickedUp
+                  ? `picked up, counts as ${hole.strokes}`
+                  : `score ${hole.strokes}`
+                : "not scored"
             }`}
             style={{ flex: 1, alignItems: "center", gap: space(1.5) }}
           >
@@ -74,7 +78,7 @@ export default function ScoreGrid({ holes, selectedHole, onSelectHole }: Props) 
                   },
                 ]}
               >
-                {scored ? hole.strokes : "–"}
+                {scored ? (hole.pickedUp ? "X" : hole.strokes) : "–"}
               </Text>
             </View>
           </Pressable>
