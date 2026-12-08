@@ -4,14 +4,13 @@
 // done: "/" so Done returns Home and Back can't reopen the finished round (ARCHITECTURE.md §11).
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ActivityIndicator, ScrollView, Share, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Button from "@/components/Button";
 import InsightCard from "@/components/InsightCard";
 import Stat from "@/components/Stat";
 import { useRounds } from "@/services/rounds";
 import { useTheme } from "@/theme";
-import type { Round } from "@/types/round";
 import { formatDayDate } from "@/utils/date";
 import {
   bestHole,
@@ -27,18 +26,6 @@ import {
   totalPutts,
   totalStrokes,
 } from "@/utils/scoring";
-
-function shareText(round: Round): string {
-  const holes = round.holes;
-  const parts = [
-    `I shot ${totalStrokes(holes)} (${formatToPar(toPar(holes))}) at ${round.courseName} on ${formatDayDate(round.playedOn)}`,
-  ];
-  const putts = totalPutts(holes);
-  if (putts !== null) parts.push(`${putts} putts`);
-  const fw = fairways(holes);
-  if (fw.of) parts.push(`${fw.hit}/${fw.of} fairways`);
-  return `${parts.join(", ")}. Tracked with TeeMetric ⛳`;
-}
 
 export default function RoundSummary() {
   const { colors, type, isDark, screenPadding, space } = useTheme();
@@ -71,14 +58,6 @@ export default function RoundSummary() {
   const putts = totalPutts(holes);
   const best = bestHole(holes);
   const insight = roundInsight(round);
-
-  async function share() {
-    try {
-      await Share.share({ message: shareText(round!) });
-    } catch {
-      // The share sheet was closed or isn't available; nothing to do
-    }
-  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -144,7 +123,6 @@ export default function RoundSummary() {
           )}
 
           <View style={{ marginTop: "auto", paddingTop: space(3), gap: space(1.5) }}>
-            <Button label="Share Round" variant="secondary" icon="share-outline" onPress={share} />
             <Button label="Done" onPress={finish} />
           </View>
         </View>

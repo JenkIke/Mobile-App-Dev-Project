@@ -18,6 +18,25 @@ export type HoleScore = {
   fairwayHit: boolean | null;
   /** Green in regulation. null = not recorded. */
   gir: boolean | null;
+  /** The golfer picked up (an X) instead of holing out; strokes holds what it counts as */
+  pickedUp?: boolean;
+  /** Where each shot was played from, when the hole was played with GPS tracking */
+  track?: HoleTrack;
+};
+
+export type TrackPoint = { latitude: number; longitude: number };
+
+/** A hole played with Mark Shot: the hole's tee, pin and green, and every shot in order */
+export type HoleTrack = {
+  tee: TrackPoint;
+  pin: TrackPoint;
+  green: TrackPoint[] | null;
+  shots: (TrackPoint & {
+    /** Played from on the green */
+    putt: boolean;
+    /** This one went in */
+    holed: boolean;
+  })[];
 };
 
 export type Round = {

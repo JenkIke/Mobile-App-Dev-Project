@@ -23,6 +23,7 @@ type CourseCardProps = {
   onPress?: () => void;
   onToggleFavourite?: () => void;
   onDirections?: () => void;
+  /** Only given for courses with hole data; the Start round button is hidden otherwise */
   onStartRound?: () => void;
 };
 
@@ -30,7 +31,7 @@ type CourseCardProps = {
 const BADGE: Record<CourseAccess, { bg: ColorName; fg: ColorName }> = {
   public: { bg: "tint", fg: "primary" },
   semi_private: { bg: "skyTint", fg: "skyText" },
-  private: { bg: "bg", fg: "muted" },
+  private: { bg: "bg", fg: "danger" },
   unknown: { bg: "bg", fg: "muted" },
 };
 
@@ -187,7 +188,7 @@ export default function CourseCard({
               style={{ flex: 1 }}
             />
           </View>
-          <Button label="Start round" icon="golf" onPress={onStartRound} />
+          {onStartRound && <Button label="Start round" icon="golf" onPress={onStartRound} />}
         </Animated.View>
       )}
     </View>

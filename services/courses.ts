@@ -24,7 +24,7 @@ const CACHE_KEY = "nearbyCourses:v1";
 
 /** Search distances the golfer can pick, in km */
 export const RADIUS_OPTIONS_KM = [5, 10, 25, 50] as const;
-export const DEFAULT_RADIUS_KM = 25;
+export const DEFAULT_RADIUS_KM = 10;
 
 /**
  * TEMPORARY, for testing before the Edge Function is deployed: with this key in .env.local the

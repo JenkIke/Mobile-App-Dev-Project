@@ -1,24 +1,57 @@
-// Round Setup (mockup-05-round-setup.png). Placeholder: shows the chosen course. Tees, players,
-// and live hole tracking (where the golfer is on the hole, using geofencing) come next.
+// Round Setup (mockup-05-round-setup.png). Shows the chosen course's holes, par and length, and
+// Tee Off starts the round on hole 1. Places with more than one course (e.g. McCall Lake's 18 and
+// par 3) get a chip for each. courseId "test" builds a short test course where you are standing,
+// for trying hole tracking away from a golf course. Choosing tees and players comes later.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { useState } from "react";
+import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Button from "@/components/Button";
+import Chip from "@/components/Chip";
+import CourseOverviewMap from "@/components/CourseOverviewMap";
+import { useLiveLocation } from "@/hooks/useLiveLocation";
+import {
+  courseHoleData,
+  MAP_ATTRIBUTION,
+  TEST_COURSE_ID,
+  testCourse,
+} from "@/services/courseHoles";
+import { useRound } from "@/services/round";
 import { useTheme } from "@/theme";
+import { pathYards } from "@/utils/distance";
 
 type Params = {
   courseId: string;
   name: string;
   address?: string;
-  /** Kept for hole tracking later */
   latitude?: string;
   longitude?: string;
 };
 
 export default function RoundSetup() {
   const { colors, course, type, radius, shadow, screenPadding, space } = useTheme();
-  const { name, address } = useLocalSearchParams<Params>();
+  const { courseId, name, address } = useLocalSearchParams<Params>();
+  const { start, startCourse } = useRound();
+  // Also gets GPS going before the first hole
+  const live = useLiveLocation();
+  const isTest = courseId === TEST_COURSE_ID;
+  const holeData = courseHoleData(courseId);
+  const [layoutIndex, setLayoutIndex] = useState(0);
+  const layout = isTest
+    ? live.position && testCourse(live.position)
+    : (holeData?.layouts[layoutIndex] ?? null);
+  const par = layout?.holes.reduce((sum, h) => sum + (h.par ?? 0), 0) ?? 0;
+  const yards = layout?.holes.reduce((sum, h) => sum + pathYards(h.path), 0) ?? 0;
+
+  function teeOff() {
+    if (!layout) return;
+    if (isTest) startCourse(layout);
+    else if (!start(layout.placeId, layoutIndex)) return;
+    const first = layout.holes[0].number;
+    // Replace setup, so back from the first hole doesn't return here
+    router.replace({ pathname: "/round/hole/[number]", params: { number: String(first) } });
+  }
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/play"));
 
@@ -77,13 +110,37 @@ export default function RoundSetup() {
             <Text style={[type.heading, { color: colors.text }]} numberOfLines={2}>
               {name ?? "Golf course"}
             </Text>
-            {!!address && (
-              <Text style={[type.caption, { color: colors.muted }]} numberOfLines={2}>
-                {address}
+            {layout ? (
+              <Text style={[type.body, { color: colors.muted }]}>
+                {layout.holes.length} holes • Par {par} • {yards.toLocaleString()} yds
               </Text>
+            ) : (
+              !!address && (
+                <Text style={[type.caption, { color: colors.muted }]} numberOfLines={2}>
+                  {address}
+                </Text>
+              )
             )}
           </View>
         </View>
+
+        {holeData && holeData.layouts.length > 1 && (
+          <View style={{ gap: space(1) }}>
+            <Text style={[type.overline, { color: colors.muted }]}>Course</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={{ flexDirection: "row", gap: space(1) }}>
+                {holeData.layouts.map((l, i) => (
+                  <Chip
+                    key={l.name}
+                    label={l.name}
+                    selected={i === layoutIndex}
+                    onPress={() => setLayoutIndex(i)}
+                  />
+                ))}
+              </View>
+            </ScrollView>
+          </View>
+        )}
 
         <View
           style={{
@@ -94,14 +151,59 @@ export default function RoundSetup() {
             backgroundColor: colors.skyTint,
           }}
         >
-          <Ionicons name="construct-outline" size={20} color={colors.skyText} />
+          <Ionicons name="information-circle-outline" size={20} color={colors.skyText} />
           <Text style={[type.body, { flex: 1, color: colors.skyText }]}>
-            Round tracking is coming soon. You&apos;ll pick tees and players here, then the app will
-            follow you hole by hole.
+            {isTest
+              ? live.denied
+                ? "Turn on location to use the test course."
+                : !layout
+                  ? "Finding your GPS position…"
+                  : "Three short holes start where you are standing: 30 m north, then 40 m and 40 m back round in a loop. Long-press the map on a hole to move its pin. Go outside for the best GPS."
+              : layout
+                ? "On each hole, tap Mark Shot where your ball is. TeeMetric draws the line to the pin, shows the yards left and suggests a club from your bag."
+                : "Hole tracking isn't available for this course yet."}
           </Text>
         </View>
 
-        <Button label="Tee Off" icon="flag" disabled style={{ marginTop: "auto" }} />
+        {/* Every hole on the course, so the golfer can see the layout before teeing off */}
+        {layout && (
+          <View style={{ flex: 1, minHeight: 180, marginTop: -space(1) }}>
+            <CourseOverviewMap layout={layout} />
+          </View>
+        )}
+
+        {holeData && (
+          <Pressable
+            onPress={() => Linking.openURL(holeData.overpassTurbo)}
+            accessibilityRole="link"
+            accessibilityLabel="View the hole map in Overpass Turbo"
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: space(1),
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Ionicons name="map-outline" size={18} color={colors.primary} />
+            <Text style={[type.label, { color: colors.primary }]}>
+              View holes in Overpass Turbo
+            </Text>
+            <Ionicons name="open-outline" size={14} color={colors.primary} />
+          </Pressable>
+        )}
+        {holeData && (
+          <Text style={[type.caption, { color: colors.muted, marginTop: -space(2) }]}>
+            {MAP_ATTRIBUTION}
+          </Text>
+        )}
+
+        <Button
+          label={isTest && !layout && !live.denied ? "Finding GPS" : "Tee Off"}
+          icon="flag"
+          disabled={!layout}
+          onPress={teeOff}
+          style={{ marginTop: layout ? 0 : "auto" }}
+        />
       </View>
     </SafeAreaView>
   );

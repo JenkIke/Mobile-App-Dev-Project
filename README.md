@@ -48,6 +48,10 @@ Run `npm run lint` and `npm run typecheck` before opening a pull request.
 /tests        Unit tests
 ```
 
+## AI disclosure
+
+AI (Claude) was used to help combine golf course data from [Overpass Turbo](https://overpass-turbo.eu/) (OpenStreetMap) with the Google Maps API, and to help build the hole mapping functions.
+
 ## Branching and pull requests
 
 `main` stays stable: never commit to it directly. Create one branch per issue (e.g. `feature/<issue-number>-short-name`) and merge it through a pull request reviewed by a teammate.

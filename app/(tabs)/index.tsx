@@ -6,23 +6,14 @@ import Avatar from "@/components/Avatar";
 import Button from "@/components/Button";
 import RoundRow from "@/components/RoundRow";
 import Stat from "@/components/Stat";
+import { useRounds } from "@/services/rounds";
 import { useSession } from "@/services/session";
 import { useTheme } from "@/theme";
 import { useProfile } from "@/services/profile";
+import { formatShortDate } from "@/utils/date";
+import { formatNumber, roundDetail, summarizeRounds, totalStrokes } from "@/utils/scoring";
 
-// TODO: sample data until rounds are stored in SQLite (ARCHITECTURE.md §6) and location is wired up
-const SAMPLE = {
-  nearbyCourse: { name: "Pine Ridge Golf Club", distanceKm: 2.4 },
-  stats: [
-    { value: "88", label: "Avg score" },
-    { value: "52%", label: "Fairways" },
-    { value: "32", label: "Putts / rd" },
-  ],
-  recentRounds: [
-    { id: "1", course: "Pine Ridge Golf Club", date: "Oct 25", holes: 18, score: 86 },
-    { id: "2", course: "Willow Creek Links", date: "Oct 18", holes: 18, score: 91 },
-  ],
-};
+const RECENT_COUNT = 3;
 
 function greeting(hour = new Date().getHours()) {
   if (hour < 12) return "Good morning,";
@@ -52,6 +43,9 @@ export default function Home() {
       : handicap < 0
         ? `Handicap +${Math.abs(handicap).toFixed(1)}`
         : `Handicap ${handicap.toFixed(1)}`;
+  const { rounds } = useRounds();
+  const summary = summarizeRounds(rounds);
+  const pct = (value: number | null) => (value === null ? "–" : `${Math.round(value)}%`);
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: screenPadding, gap: space(2) }}>
@@ -105,7 +99,7 @@ export default function Home() {
         >
           <Text style={[type.title, { color: colors.onPrimary }]}>Ready to play?</Text>
           <Text style={[type.body, { color: colors.onPrimary, opacity: 0.85 }]}>
-            {SAMPLE.nearbyCourse.name} is {SAMPLE.nearbyCourse.distanceKm} km away
+            Find a course near you and track every shot.
           </Text>
           <Button
             label="Start Round"
@@ -120,9 +114,9 @@ export default function Home() {
           Your stats
         </Text>
         <View style={{ flexDirection: "row", gap: space(1.5) }}>
-          {SAMPLE.stats.map((s) => (
-            <Stat key={s.label} value={s.value} label={s.label} />
-          ))}
+          <Stat value={formatNumber(summary.avgScore)} label="Avg score" />
+          <Stat value={pct(summary.fairwayPct)} label="Fairways" />
+          <Stat value={formatNumber(summary.avgPutts)} label="Putts / rd" />
         </View>
 
         {/* Recent rounds */}
@@ -130,9 +124,27 @@ export default function Home() {
           Recent rounds
         </Text>
         <View style={{ gap: space(1.5) }}>
-          {SAMPLE.recentRounds.map((r) => (
-            <RoundRow key={r.id} course={r.course} date={r.date} holes={r.holes} score={r.score} />
-          ))}
+          {rounds.length === 0 ? (
+            <Text style={[type.body, { color: colors.muted }]}>
+              No rounds yet. Rounds you play or add show here.
+            </Text>
+          ) : (
+            rounds
+              .slice(0, RECENT_COUNT)
+              .map((r) => (
+                <RoundRow
+                  key={r.id}
+                  course={r.courseName}
+                  date={formatShortDate(r.playedOn)}
+                  holes={r.holes.length}
+                  detail={roundDetail(r)}
+                  score={totalStrokes(r.holes)}
+                  onPress={() =>
+                    router.push({ pathname: "/stats/round/[id]", params: { id: r.id } })
+                  }
+                />
+              ))
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -23,9 +23,11 @@ import Button from "@/components/Button";
 import Chip from "@/components/Chip";
 import CourseCard from "@/components/CourseCard";
 import CourseFilterSheet, { ALL_ACCESS } from "@/components/CourseFilterSheet";
+import CourseLegend from "@/components/CourseLegend";
 import CourseMap from "@/components/CourseMap";
 import { useNearbyCourses } from "@/hooks/useNearbyCourses";
 import { useSavedCourses } from "@/hooks/useSavedCourses";
+import { hasHoleData, TEST_COURSE_ID } from "@/services/courseHoles";
 import {
   byAccess,
   DEFAULT_RADIUS_KM,
@@ -160,7 +162,7 @@ export default function Play() {
       onPress={() => select(c)}
       onToggleFavourite={() => toggleFavourite(c)}
       onDirections={() => directions(c)}
-      onStartRound={() => startRound(c)}
+      onStartRound={hasHoleData(c.id) ? () => startRound(c) : undefined}
     />
   );
 
@@ -168,7 +170,33 @@ export default function Play() {
 
   const header = (
     <View style={{ gap: space(2), marginBottom: space(0.5) }}>
-      <Text style={[type.title, { color: colors.text }]}>Select Course</Text>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Text style={[type.title, { flex: 1, color: colors.text }]}>Select Course</Text>
+        {/* Development only: try hole tracking anywhere, on a short course built where you are */}
+        {__DEV__ && (
+          <Pressable
+            onPress={() =>
+              router.push({
+                pathname: "/round/setup",
+                params: { courseId: TEST_COURSE_ID, name: "Test course" },
+              })
+            }
+            accessibilityRole="button"
+            accessibilityLabel="Test round where you are"
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 4,
+              minHeight: 44,
+              paddingLeft: space(1),
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Ionicons name="flask-outline" size={18} color={colors.primary} />
+            <Text style={[type.label, { color: colors.primary }]}>Test round</Text>
+          </Pressable>
+        )}
+      </View>
 
       {/* Search bar */}
       <View
@@ -250,7 +278,15 @@ export default function Play() {
       </View>
 
       {!nearbyDenied && (
-        <CourseMap position={position} courses={shown} selectedId={selectedId} onSelect={select} />
+        <View style={{ gap: space(1) }}>
+          <CourseLegend />
+          <CourseMap
+            position={position}
+            courses={shown}
+            selectedId={selectedId}
+            onSelect={select}
+          />
+        </View>
       )}
 
       {tab === "nearby" && status === "error" && (
