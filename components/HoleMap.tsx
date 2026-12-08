@@ -30,7 +30,21 @@ export type HoleMapProps = {
   onLongPress?: (point: LatLng) => void;
   /** Shows where the front and back yardages are measured to */
   greenEdges?: { front: LatLng; back: LatLng; frontYds: number; backYds: number } | null;
+  /**
+   * Testing: two buttons, "you" and the flag. Tapping the map moves whichever is highlighted.
+   * While "you" are simulated, a walking marker replaces the phone's GPS dot.
+   */
+  simulate?: {
+    /** What a tap on the map moves; null = taps do nothing */
+    mode: SimulateMode;
+    setMode: (mode: SimulateMode) => void;
+    onTap: (point: LatLng) => void;
+    /** The position is pretend, not GPS */
+    simulated: boolean;
+  };
 };
+
+export type SimulateMode = "me" | "flag" | null;
 
 /** Only draw the golfer-to-pin line when they are actually near the hole */
 const NEAR_HOLE_M = 800;
@@ -82,6 +96,7 @@ export default function HoleMap({
   route,
   onLongPress,
   greenEdges,
+  simulate,
 }: HoleMapProps) {
   const { colors, course, type, radius, space } = useTheme();
   const map = useRef<MapView>(null);
@@ -142,13 +157,14 @@ export default function HoleMap({
         style={{ flex: 1 }}
         mapType="satellite"
         initialCamera={holeCamera(hole)}
-        showsUserLocation
+        showsUserLocation={!simulate?.simulated}
         showsMyLocationButton={false}
         showsCompass={false}
         toolbarEnabled={false}
         rotateEnabled
         pitchEnabled={false}
         onLongPress={onLongPress ? (e) => onLongPress(e.nativeEvent.coordinate) : undefined}
+        onPress={simulate?.mode ? (e) => simulate.onTap(e.nativeEvent.coordinate) : undefined}
       >
         {hole.green && (
           <Polygon
@@ -291,6 +307,31 @@ export default function HoleMap({
             </View>
           </Marker>
         ))}
+
+        {/* The pretend golfer while simulating */}
+        {simulate?.simulated && position && (
+          <Marker
+            coordinate={position}
+            anchor={{ x: 0.5, y: 0.5 }}
+            tracksViewChanges={false}
+            zIndex={10}
+          >
+            <View
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: 15,
+                borderWidth: 3,
+                borderColor: colors.onMap,
+                backgroundColor: colors.accent,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Ionicons name="walk" size={16} color={colors.onAccent} />
+            </View>
+          </Marker>
+        )}
       </MapView>
 
       {/* Under the GPS badge: jump to the golfer, or show the whole hole with the golfer on it */}
@@ -302,6 +343,29 @@ export default function HoleMap({
           disabled={!position}
         />
         <MapButton icon="scan-outline" label="Show the whole hole" onPress={showAll} />
+        {/* Testing: pick what a tap on the map moves; the highlighted one moves */}
+        {simulate && (
+          <>
+            <MapButton
+              icon={simulate.simulated ? "walk" : "walk-outline"}
+              label={
+                simulate.mode === "me"
+                  ? "Stop simulating, use GPS"
+                  : "Simulate: tap the map to move yourself"
+              }
+              onPress={() => simulate.setMode(simulate.mode === "me" ? null : "me")}
+              active={simulate.mode === "me"}
+            />
+            <MapButton
+              icon={simulate.mode === "flag" ? "flag" : "flag-outline"}
+              label={
+                simulate.mode === "flag" ? "Stop moving the flag" : "Tap the map to move the flag"
+              }
+              onPress={() => simulate.setMode(simulate.mode === "flag" ? null : "flag")}
+              active={simulate.mode === "flag"}
+            />
+          </>
+        )}
       </View>
     </View>
   );
@@ -312,11 +376,14 @@ function MapButton({
   label,
   onPress,
   disabled = false,
+  active = false,
 }: {
-  icon: "locate" | "scan-outline";
+  icon: "locate" | "scan-outline" | "walk" | "walk-outline" | "flag" | "flag-outline";
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  /** Highlighted while a mode is on */
+  active?: boolean;
 }) {
   const { colors, radius } = useTheme();
   return (
@@ -325,18 +392,18 @@ function MapButton({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, selected: active }}
       style={({ pressed }) => ({
         width: 44,
         height: 44,
         borderRadius: radius.pill,
-        backgroundColor: colors.overlay,
+        backgroundColor: active ? colors.accent : colors.overlay,
         alignItems: "center",
         justifyContent: "center",
         opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
       })}
     >
-      <Ionicons name={icon} size={22} color={colors.onMap} />
+      <Ionicons name={icon} size={22} color={active ? colors.onAccent : colors.onMap} />
     </Pressable>
   );
 }

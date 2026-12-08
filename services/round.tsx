@@ -55,6 +55,12 @@ type Round = {
   undoShot: (hole: number) => void;
   /** Gives up on the hole: it scores an X and the golfer can move on */
   pickUp: (hole: number) => void;
+  /**
+   * Testing only: a pretend position used instead of GPS (null = use the real GPS). Kept for the
+   * whole round, so moving to the next hole keeps you where you were.
+   */
+  simulated: LatLng | null;
+  setSimulated: (position: LatLng | null) => void;
   end: () => void;
 };
 
@@ -64,12 +70,15 @@ export function RoundProvider({ children }: { children: ReactNode }) {
   const [course, setCourse] = useState<CourseLayout | null>(null);
   const [shots, setShots] = useState<Record<number, Shot[]>>({});
   const [pickedUp, setPickedUp] = useState<Record<number, boolean>>({});
+  const [simulated, setSimulated] = useState<LatLng | null>(null);
 
   const value = useMemo<Round>(
     () => ({
       course,
       shots,
       pickedUp,
+      simulated,
+      setSimulated,
       start: (placeId, layoutIndex = 0) => {
         const layout = courseLayout(placeId, layoutIndex);
         if (!layout) return false;
@@ -119,9 +128,10 @@ export function RoundProvider({ children }: { children: ReactNode }) {
         setCourse(null);
         setShots({});
         setPickedUp({});
+        setSimulated(null);
       },
     }),
-    [course, shots, pickedUp],
+    [course, shots, pickedUp, simulated],
   );
 
   return <RoundContext.Provider value={value}>{children}</RoundContext.Provider>;

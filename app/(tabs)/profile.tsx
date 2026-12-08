@@ -802,8 +802,9 @@ export default function Profile() {
                     { color: colors.muted },
                   ]}
                 >
-                  Cloud backup for golf rounds
-                  and statistics is not available yet.
+                  {isGuest
+                    ? "Guest rounds are kept only until the app closes. Sign in to back them up."
+                    : "Your golf rounds are backed up to your account."}
                 </Text>
               </ProfileSection>
 

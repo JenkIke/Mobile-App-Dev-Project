@@ -13,7 +13,7 @@ import Animated, { SlideInLeft, SlideOutLeft } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Button from "@/components/Button";
 import ConfirmDialog, { type DialogSpec } from "@/components/ConfirmDialog";
-import HoleMap from "@/components/HoleMap";
+import HoleMap, { type SimulateMode } from "@/components/HoleMap";
 import { useLiveLocation } from "@/hooks/useLiveLocation";
 import { useBag } from "@/services/bag";
 import { isOnGreen, MAP_ATTRIBUTION, routeToPin, TEST_COURSE_ID } from "@/services/courseHoles";
@@ -32,15 +32,29 @@ const WEAK_GPS_M = 15;
 export default function HoleView() {
   const { colors, type, radius, screenPadding, space, shadow } = useTheme();
   const { number } = useLocalSearchParams<{ number: string }>();
-  const { course, shots, pickedUp, markShot, undoShot, pickUp, movePin, end } = useRound();
+  const {
+    course,
+    shots,
+    pickedUp,
+    simulated,
+    setSimulated,
+    markShot,
+    undoShot,
+    pickUp,
+    movePin,
+    end,
+  } = useRound();
   const { saveRound } = useRounds();
   const [saving, setSaving] = useState(false);
   const [showWhy, setShowWhy] = useState(false);
   const [showGreen, setShowGreen] = useState(false);
+  const [tapMode, setTapMode] = useState<SimulateMode>(null);
   const [dialog, setDialog] = useState<DialogSpec | null>(null);
   const insets = useSafeAreaInsets();
   const { clubs } = useBag();
-  const live = useLiveLocation();
+  const gps = useLiveLocation();
+  // Testing: with Simulate on, "you" are wherever you last tapped the map, not where the GPS says
+  const live = simulated ? { position: simulated, accuracy: 3, denied: false } : gps;
 
   const holeNumber = Number(number);
   const holes = course?.holes ?? [];
@@ -226,6 +240,19 @@ export default function HoleView() {
   }
 
   const isTest = course.placeId === TEST_COURSE_ID;
+  // Simulating a walk round the course is for testing: development builds and the test course
+  const canSimulate = __DEV__ || isTest;
+
+  /**
+   * Testing: the highlighted button decides what a tap on the map moves. Turning "you" on starts
+   * the pretend golfer at the ball (or the tee); turning it off again goes back to real GPS.
+   */
+  function chooseTapMode(mode: SimulateMode) {
+    if (!hole) return;
+    if (mode === "me" && !simulated) setSimulated(lastShot ?? hole.tee);
+    if (mode === null && tapMode === "me") setSimulated(null);
+    setTapMode(mode);
+  }
   const holed = isHoled(holeShots);
   const isX = !holed && !!pickedUp[hole.number];
   const done = holed || isX;
@@ -289,6 +316,17 @@ export default function HoleView() {
           position={live.position}
           route={done ? null : route}
           onLongPress={isTest ? (point) => movePin(hole.number, point) : undefined}
+          simulate={
+            canSimulate
+              ? {
+                  mode: tapMode,
+                  setMode: chooseTapMode,
+                  onTap: (point) =>
+                    tapMode === "me" ? setSimulated(point) : movePin(hole.number, point),
+                  simulated: !!simulated,
+                }
+              : undefined
+          }
           greenEdges={
             showGreen && greenDistances?.frontPoint && greenDistances.backPoint
               ? {
@@ -332,9 +370,7 @@ export default function HoleView() {
                 })}
               >
                 <View style={{ gap: space(1) }}>
-                  <Text style={[type.overline, { color: colors.primary }]}>
-                    To green
-                  </Text>
+                  <Text style={[type.overline, { color: colors.primary }]}>To green</Text>
                   {(
                     [
                       ["Back", greenDistances.back, colors.text],
@@ -403,11 +439,17 @@ export default function HoleView() {
             color={weakGps || !live.position ? colors.warning : colors.onMap}
           />
           <Text style={[type.caption, { color: weakGps ? colors.warning : colors.onMap }]}>
-            {live.denied
-              ? "Location off"
-              : !live.position
-                ? "Finding GPS"
-                : `GPS ±${Math.round(live.accuracy ?? 0)} m`}
+            {tapMode === "me"
+              ? "Tap the map to move you"
+              : tapMode === "flag"
+                ? "Tap the map to move the flag"
+                : simulated
+                  ? "Simulated position"
+                  : live.denied
+                    ? "Location off"
+                    : !live.position
+                      ? "Finding GPS"
+                      : `GPS ±${Math.round(live.accuracy ?? 0)} m`}
           </Text>
         </View>
 
@@ -419,13 +461,7 @@ export default function HoleView() {
             onPress={() => goToHole(prev.number)}
           />
         )}
-        {next && (
-          <HoleArrow
-            label={String(next.number)}
-            side="right"
-            onPress={goNext}
-          />
-        )}
+        {next && <HoleArrow label={String(next.number)} side="right" onPress={goNext} />}
 
         <Text
           style={[
@@ -438,7 +474,7 @@ export default function HoleView() {
             },
           ]}
         >
-          {isTest ? "Test course: long-press the map to move the pin" : MAP_ATTRIBUTION}
+          {isTest ? "Test course: use the flag button to move the pin" : MAP_ATTRIBUTION}
         </Text>
       </View>
 
@@ -460,8 +496,8 @@ export default function HoleView() {
             <Text style={[type.overline, { color: colors.primary }]}>Picked up</Text>
             <Text style={[type.display, { color: colors.text }]}>X</Text>
             <Text style={[type.body, { color: colors.muted }]}>
-              Counts as {Math.max(holeShots.length + 1, (hole.par ?? 4) + 2)} on your scorecard. Undo
-              X to keep playing this hole.
+              Counts as {Math.max(holeShots.length + 1, (hole.par ?? 4) + 2)} on your scorecard.
+              Undo X to keep playing this hole.
             </Text>
           </>
         ) : holed ? (
