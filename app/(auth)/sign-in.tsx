@@ -68,7 +68,7 @@ export default function SignIn() {
 
           <View style={{ gap: space(1), marginBottom: space(1) }}>
             <Text style={[type.display, { color: colors.text }]}>Welcome back</Text>
-            <Text style={[type.body, { color: colors.muted, fontSize: 17 }]}>
+            <Text style={[type.subtitle, { color: colors.muted }]}>
               Sign in to track your rounds and get caddie advice.
             </Text>
           </View>

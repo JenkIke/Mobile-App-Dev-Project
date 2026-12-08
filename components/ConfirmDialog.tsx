@@ -42,7 +42,7 @@ export default function ConfirmDialog({ dialog, onClose }: Props) {
             flex: 1,
             justifyContent: "center",
             padding: space(3),
-            backgroundColor: "rgba(0,0,0,0.55)",
+            backgroundColor: colors.scrim,
           }}
         >
           <Pressable

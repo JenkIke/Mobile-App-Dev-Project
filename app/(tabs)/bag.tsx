@@ -27,9 +27,7 @@ export default function Bag() {
       <ScrollView contentContainerStyle={{ padding: screenPadding, gap: space(2) }}>
         <View style={{ gap: space(0.5) }}>
           <Text style={[type.title, { color: colors.text }]}>My Bag</Text>
-          <Text style={[type.body, { color: colors.muted, fontSize: 14 }]}>
-            Average carry for each club
-          </Text>
+          <Text style={[type.small, { color: colors.muted }]}>Average carry for each club</Text>
         </View>
 
         <View

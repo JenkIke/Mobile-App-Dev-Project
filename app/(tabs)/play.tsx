@@ -186,7 +186,7 @@ export default function Play() {
             style={({ pressed }) => ({
               flexDirection: "row",
               alignItems: "center",
-              gap: 4,
+              gap: space(0.5),
               minHeight: 44,
               paddingLeft: space(1),
               opacity: pressed ? 0.6 : 1,

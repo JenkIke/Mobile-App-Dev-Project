@@ -29,12 +29,7 @@ export default function ThemeToggle() {
               backgroundColor: active ? colors.primary : colors.surface,
             }}
           >
-            <Text
-              style={[
-                type.caption,
-                { fontSize: 14, color: active ? colors.onPrimary : colors.text },
-              ]}
-            >
+            <Text style={[type.small, { color: active ? colors.onPrimary : colors.text }]}>
               {o.label}
             </Text>
           </Pressable>

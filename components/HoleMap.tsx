@@ -17,7 +17,7 @@ import {
   yardsBetween,
   type LatLng,
 } from "@/utils/distance";
-import { useTheme } from "../theme";
+import { useTheme, withAlpha } from "../theme";
 
 export type HoleMapProps = {
   hole: Hole;
@@ -117,16 +117,16 @@ export default function HoleMap({
   const label = (text: string, tone: "accent" | "white" = "white") => (
     <View
       style={{
-        paddingHorizontal: 6,
-        paddingVertical: 2,
+        paddingHorizontal: space(0.75),
+        paddingVertical: space(0.25),
         borderRadius: radius.pill,
-        backgroundColor: tone === "accent" ? colors.accent : "rgba(0,0,0,0.65)",
+        backgroundColor: tone === "accent" ? colors.accent : colors.overlay,
       }}
     >
       <Text
         style={[
           type.caption,
-          { fontWeight: "700", color: tone === "accent" ? colors.onAccent : "#FFFFFF" },
+          { fontWeight: "700", color: tone === "accent" ? colors.onAccent : colors.onMap },
         ]}
       >
         {text}
@@ -153,8 +153,8 @@ export default function HoleMap({
         {hole.green && (
           <Polygon
             coordinates={hole.green}
-            fillColor="rgba(67,160,71,0.35)"
-            strokeColor="rgba(255,255,255,0.9)"
+            fillColor={withAlpha(course.green, 0.35)}
+            strokeColor={withAlpha(colors.onMap, 0.9)}
             strokeWidth={2}
           />
         )}
@@ -162,7 +162,7 @@ export default function HoleMap({
         {/* Line of the hole, tee to green */}
         <Polyline
           coordinates={hole.path}
-          strokeColor="rgba(255,255,255,0.55)"
+          strokeColor={withAlpha(colors.onMap, 0.55)}
           strokeWidth={2}
           lineDashPattern={[6, 6]}
         />
@@ -174,7 +174,7 @@ export default function HoleMap({
               height: 14,
               borderRadius: 7,
               borderWidth: 2,
-              borderColor: "#FFFFFF",
+              borderColor: colors.onMap,
               backgroundColor: course.tee,
             }}
           />
@@ -242,7 +242,7 @@ export default function HoleMap({
                 height: 12,
                 borderRadius: 6,
                 borderWidth: 2,
-                borderColor: "#FFFFFF",
+                borderColor: colors.onMap,
                 backgroundColor: colors.accent,
               }}
             />
@@ -281,15 +281,13 @@ export default function HoleMap({
                 height: 22,
                 borderRadius: 11,
                 borderWidth: 2,
-                borderColor: "#FFFFFF",
+                borderColor: colors.onMap,
                 backgroundColor: colors.sky,
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <Text style={[type.caption, { fontSize: 11, fontWeight: "700", color: "#FFFFFF" }]}>
-                {i + 1}
-              </Text>
+              <Text style={[type.badge, { color: colors.onMap }]}>{i + 1}</Text>
             </View>
           </Marker>
         ))}
@@ -320,7 +318,7 @@ function MapButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
-  const { radius } = useTheme();
+  const { colors, radius } = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -332,13 +330,13 @@ function MapButton({
         width: 44,
         height: 44,
         borderRadius: radius.pill,
-        backgroundColor: "rgba(0,0,0,0.6)",
+        backgroundColor: colors.overlay,
         alignItems: "center",
         justifyContent: "center",
         opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
       })}
     >
-      <Ionicons name={icon} size={22} color="#FFFFFF" />
+      <Ionicons name={icon} size={22} color={colors.onMap} />
     </Pressable>
   );
 }

@@ -33,7 +33,7 @@ export default function Button({
   loading = false,
   icon,
 }: ButtonProps) {
-  const { colors, type, radius } = useTheme();
+  const { colors, type, radius, space } = useTheme();
   const styles = {
     primary: { bg: colors.primary, fg: colors.onPrimary, border: "transparent" },
     secondary: { bg: colors.surface, fg: colors.primary, border: colors.border },
@@ -56,7 +56,7 @@ export default function Button({
           backgroundColor: styles.bg,
           borderColor: styles.border,
           flexDirection: "row",
-          gap: 8,
+          gap: space(1),
           alignItems: "center",
           justifyContent: "center",
           opacity: disabled ? 0.5 : pressed ? 0.85 : 1,

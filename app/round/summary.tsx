@@ -78,7 +78,7 @@ export default function RoundSummary() {
             gap: space(0.5),
           }}
         >
-          <Text style={[type.body, { color: colors.onPrimary, opacity: 0.8, fontSize: 18 }]}>
+          <Text style={[type.subtitle, { color: colors.onPrimary, opacity: 0.8 }]}>
             {complete ? "Round complete" : `Round saved · thru ${scoredHoles(holes).length}`}
           </Text>
           <Text
@@ -88,7 +88,7 @@ export default function RoundSummary() {
             {totalStrokes(holes)}
           </Text>
           <Text
-            style={[type.body, { color: colors.onPrimary, fontSize: 18, textAlign: "center" }]}
+            style={[type.subtitle, { color: colors.onPrimary, textAlign: "center" }]}
             numberOfLines={2}
           >
             {formatToPar(toPar(holes))} • {round.courseName}

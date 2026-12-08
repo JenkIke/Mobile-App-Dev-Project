@@ -25,9 +25,7 @@ export default function Splash() {
         >
           TeeMetric
         </Text>
-        <Text style={[type.body, { color: colors.onHeroLink, fontSize: 18 }]}>
-          Your smart pocket caddie
-        </Text>
+        <Text style={[type.subtitle, { color: colors.onHeroLink }]}>Your smart pocket caddie</Text>
       </View>
 
       <View style={{ gap: space(1) }}>

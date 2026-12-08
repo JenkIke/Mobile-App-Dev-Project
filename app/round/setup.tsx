@@ -70,10 +70,7 @@ export default function RoundSetup() {
           </Pressable>
           <Text
             accessibilityRole="header"
-            style={[
-              type.heading,
-              { flex: 1, textAlign: "center", color: colors.text, fontSize: 22 },
-            ]}
+            style={[type.sectionTitle, { flex: 1, textAlign: "center", color: colors.text }]}
           >
             Round Setup
           </Text>
@@ -106,7 +103,7 @@ export default function RoundSetup() {
           >
             <Ionicons name="golf" size={28} color={course.pin} />
           </View>
-          <View style={{ flex: 1, gap: 4 }}>
+          <View style={{ flex: 1, gap: space(0.5) }}>
             <Text style={[type.heading, { color: colors.text }]} numberOfLines={2}>
               {name ?? "Golf course"}
             </Text>

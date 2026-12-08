@@ -60,7 +60,7 @@ export default function NavBar({ state, emitter, navigateToTab, insets }: Bottom
               minHeight: 48,
               alignItems: "center",
               justifyContent: "center",
-              gap: 2,
+              gap: space(0.25),
             }}
           >
             <Ionicons name={focused ? tab.icon : tab.iconOutline} size={24} color={color} />

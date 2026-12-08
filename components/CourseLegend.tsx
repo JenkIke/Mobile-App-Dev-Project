@@ -34,14 +34,17 @@ export default function CourseLegend() {
       style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space(2), rowGap: space(0.75) }}
     >
       {ITEMS.map((item) => (
-        <View key={item.label} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <View
+          key={item.label}
+          style={{ flexDirection: "row", alignItems: "center", gap: space(0.75) }}
+        >
           <View
             style={{
               width: 12,
               height: 12,
               borderRadius: 6,
               borderWidth: 1.5,
-              borderColor: "#FFFFFF",
+              borderColor: colors.onMap,
               backgroundColor: colors[item.color],
             }}
           />

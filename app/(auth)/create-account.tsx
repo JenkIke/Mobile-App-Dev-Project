@@ -99,7 +99,7 @@ export default function CreateAccount() {
                 <Ionicons name="mail-outline" size={32} color={colors.primary} />
               </View>
               <Text style={[type.display, { color: colors.text }]}>Check your email</Text>
-              <Text style={[type.body, { color: colors.muted, fontSize: 17 }]}>
+              <Text style={[type.subtitle, { color: colors.muted }]}>
                 We sent a confirmation link to{" "}
                 <Text style={{ color: colors.text, fontWeight: "600" }}>{sentTo}</Text>. Tap
                 &quot;Confirm email address&quot; in that email, then come back and sign in.
@@ -132,7 +132,7 @@ export default function CreateAccount() {
             <>
               <View style={{ gap: space(1), marginBottom: space(1) }}>
                 <Text style={[type.display, { color: colors.text }]}>Create account</Text>
-                <Text style={[type.body, { color: colors.muted, fontSize: 17 }]}>
+                <Text style={[type.subtitle, { color: colors.muted }]}>
                   Save your rounds, track your stats and get caddie advice.
                 </Text>
               </View>

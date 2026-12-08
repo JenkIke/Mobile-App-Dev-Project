@@ -8,7 +8,7 @@ export default function Input({ label, style, ...props }: InputProps) {
   const { colors, type, radius, space } = useTheme();
   return (
     <View style={{ gap: space(1) }}>
-      <Text style={[type.caption, { color: colors.muted, fontSize: 14 }]}>{label}</Text>
+      <Text style={[type.small, { color: colors.muted }]}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.muted}

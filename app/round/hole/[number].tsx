@@ -19,7 +19,7 @@ import { useBag } from "@/services/bag";
 import { isOnGreen, MAP_ATTRIBUTION, routeToPin, TEST_COURSE_ID } from "@/services/courseHoles";
 import { holeStats, isHoled, shotCount, toSavedRound, useRound } from "@/services/round";
 import { useRounds } from "@/services/rounds";
-import { useTheme } from "@/theme";
+import { useTheme, withAlpha } from "@/theme";
 import { explainSuggestion, suggestClub } from "@/utils/clubSuggestion";
 import { distanceMeters, pathYards, yardsBetween, type LatLng } from "@/utils/distance";
 import { formatToPar, scoreName } from "@/utils/scoring";
@@ -254,9 +254,9 @@ export default function HoleView() {
             paddingBottom: space(2),
           }}
         >
-          <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flex: 1, gap: space(0.25) }}>
             <Text style={[type.display, { color: colors.onHero }]}>Hole {hole.number}</Text>
-            <Text style={[type.body, { color: colors.onHeroMuted, fontSize: 17 }]}>
+            <Text style={[type.subtitle, { color: colors.onHeroMuted }]}>
               {[hole.par && `Par ${hole.par}`, `${pathYards(hole.path)} yds`, course.courseName]
                 .filter(Boolean)
                 .join("  •  ")}
@@ -270,7 +270,7 @@ export default function HoleView() {
               width: 48,
               height: 48,
               borderRadius: radius.pill,
-              backgroundColor: "rgba(255,255,255,0.12)",
+              backgroundColor: colors.heroSurface,
               alignItems: "center",
               justifyContent: "center",
               opacity: pressed ? 0.7 : 1,
@@ -332,7 +332,7 @@ export default function HoleView() {
                 })}
               >
                 <View style={{ gap: space(1) }}>
-                  <Text style={[type.overline, { color: colors.primary, fontSize: 11 }]}>
+                  <Text style={[type.overline, { color: colors.primary }]}>
                     To green
                   </Text>
                   {(
@@ -367,17 +367,17 @@ export default function HoleView() {
                 hitSlop={8}
                 style={({ pressed }) => ({
                   alignItems: "center",
-                  gap: 2,
+                  gap: space(0.25),
                   paddingVertical: space(1.5),
                   paddingHorizontal: space(1),
                   borderTopRightRadius: radius.lg,
                   borderBottomRightRadius: radius.lg,
-                  backgroundColor: "rgba(0,0,0,0.6)",
+                  backgroundColor: colors.overlay,
                   opacity: pressed ? 0.7 : 1,
                 })}
               >
-                <Ionicons name="flag-outline" size={16} color="#FFFFFF" />
-                <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />
+                <Ionicons name="flag-outline" size={16} color={colors.onMap} />
+                <Ionicons name="chevron-forward" size={20} color={colors.onMap} />
               </Pressable>
             </Animated.View>
           ))}
@@ -390,19 +390,19 @@ export default function HoleView() {
             right: space(2),
             flexDirection: "row",
             alignItems: "center",
-            gap: 6,
+            gap: space(0.75),
             paddingHorizontal: space(1.5),
             paddingVertical: space(0.75),
             borderRadius: radius.pill,
-            backgroundColor: "rgba(0,0,0,0.6)",
+            backgroundColor: colors.overlay,
           }}
         >
           <Ionicons
             name={live.position ? "locate" : "locate-outline"}
             size={14}
-            color={weakGps || !live.position ? colors.warning : "#FFFFFF"}
+            color={weakGps || !live.position ? colors.warning : colors.onMap}
           />
-          <Text style={[type.caption, { color: weakGps ? colors.warning : "#FFFFFF" }]}>
+          <Text style={[type.caption, { color: weakGps ? colors.warning : colors.onMap }]}>
             {live.denied
               ? "Location off"
               : !live.position
@@ -428,13 +428,15 @@ export default function HoleView() {
         )}
 
         <Text
-          style={{
-            position: "absolute",
-            bottom: space(4) + 4,
-            alignSelf: "center",
-            fontSize: 10,
-            color: "rgba(255,255,255,0.8)",
-          }}
+          style={[
+            type.micro,
+            {
+              position: "absolute",
+              bottom: space(4.5),
+              alignSelf: "center",
+              color: withAlpha(colors.onMap, 0.8),
+            },
+          ]}
         >
           {isTest ? "Test course: long-press the map to move the pin" : MAP_ATTRIBUTION}
         </Text>
@@ -665,7 +667,7 @@ function HoleArrow({
         [side]: space(2),
         flexDirection: side === "left" ? "row" : "row-reverse",
         alignItems: "center",
-        gap: 4,
+        gap: space(0.5),
         height: 44,
         paddingHorizontal: space(2),
         borderRadius: radius.pill,

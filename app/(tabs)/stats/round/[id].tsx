@@ -105,16 +105,14 @@ export default function RoundDetails() {
             shadow,
           ]}
         >
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={[type.heading, { color: colors.text, fontSize: 20 }]} numberOfLines={2}>
+          <View style={{ flex: 1, gap: space(0.5) }}>
+            <Text style={[type.sectionTitle, { color: colors.text }]} numberOfLines={2}>
               {round.courseName}
             </Text>
             <Text style={[type.body, { color: colors.muted }]}>{subtitle.join("  •  ")}</Text>
           </View>
           <View style={{ alignItems: "flex-end" }}>
-            <Text style={[type.display, { color: colors.primary, fontSize: 44, lineHeight: 52 }]}>
-              {totalStrokes(holes)}
-            </Text>
+            <Text style={[type.score, { color: colors.primary }]}>{totalStrokes(holes)}</Text>
             <Text style={[type.body, { color: colors.muted }]}>
               {complete ? formatToPar(diff) : `thru ${scoredHoles(holes).length}`}
             </Text>
@@ -129,10 +127,7 @@ export default function RoundDetails() {
 
         {nines(holes).map((nine) => (
           <View key={nine.label} style={{ gap: space(1) }}>
-            <Text
-              accessibilityRole="header"
-              style={[type.heading, { color: colors.text, fontSize: 20 }]}
-            >
+            <Text accessibilityRole="header" style={[type.sectionTitle, { color: colors.text }]}>
               {nine.label}
               {"   "}
               {totalStrokes(nine.holes)} (par {totalPar(nine.holes)})
@@ -141,7 +136,7 @@ export default function RoundDetails() {
           </View>
         ))}
 
-        <Text style={[type.heading, { color: colors.primary, fontSize: 20 }]}>
+        <Text style={[type.sectionTitle, { color: colors.primary }]}>
           Total {totalStrokes(holes)} ({formatToPar(diff)})
           {putts !== null ? `  •  ${putts} putts` : ""}
         </Text>
@@ -204,14 +199,14 @@ function ShotMapSection({
         ".";
 
   const dot = (color: string, text: string) => (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space(0.75) }}>
       <View
         style={{
           width: 12,
           height: 12,
           borderRadius: 6,
           borderWidth: 1.5,
-          borderColor: "#FFFFFF",
+          borderColor: colors.onMap,
           backgroundColor: color,
         }}
       />
@@ -221,7 +216,7 @@ function ShotMapSection({
 
   return (
     <View style={{ gap: space(1) }}>
-      <Text accessibilityRole="header" style={[type.heading, { color: colors.text, fontSize: 20 }]}>
+      <Text accessibilityRole="header" style={[type.sectionTitle, { color: colors.text }]}>
         Shot map
       </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>

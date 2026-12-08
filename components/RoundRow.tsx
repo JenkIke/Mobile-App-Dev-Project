@@ -33,7 +33,7 @@ export default function RoundRow({ course, date, holes, score, onPress, detail }
         shadow,
       ]}
     >
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: space(0.25) }}>
         <Text style={[type.heading, { color: colors.text }]} numberOfLines={1}>
           {course}
         </Text>

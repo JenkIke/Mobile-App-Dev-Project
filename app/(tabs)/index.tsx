@@ -52,7 +52,7 @@ export default function Home() {
         {/* Header */}
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
           <View style={{ flex: 1, gap: space(0.5) }}>
-            <Text style={[type.body, { color: colors.muted, fontSize: 18 }]}>{greeting()}</Text>
+            <Text style={[type.subtitle, { color: colors.muted }]}>{greeting()}</Text>
             <Text style={[type.display, { color: colors.text }]} numberOfLines={1}>
               {name}
             </Text>
@@ -110,7 +110,7 @@ export default function Home() {
         </View>
 
         {/* Stats */}
-        <Text style={[type.heading, { color: colors.text, fontSize: 22, marginTop: space(1) }]}>
+        <Text style={[type.sectionTitle, { color: colors.text, marginTop: space(1) }]}>
           Your stats
         </Text>
         <View style={{ flexDirection: "row", gap: space(1.5) }}>
@@ -120,7 +120,7 @@ export default function Home() {
         </View>
 
         {/* Recent rounds */}
-        <Text style={[type.heading, { color: colors.text, fontSize: 22, marginTop: space(1) }]}>
+        <Text style={[type.sectionTitle, { color: colors.text, marginTop: space(1) }]}>
           Recent rounds
         </Text>
         <View style={{ gap: space(1.5) }}>
