@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { Platform, Text, View } from "react-native";
 import MapView, { Marker, Polygon, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import type { HoleTrack } from "@/types/round";
-import { useTheme } from "../theme";
+import { useTheme, withAlpha } from "../theme";
 
 export type ShotMapProps = {
   track: HoleTrack;
@@ -40,14 +40,14 @@ export default function ShotMap({ track, height = 280 }: ShotMapProps) {
         {track.green && (
           <Polygon
             coordinates={track.green}
-            fillColor="rgba(67,160,71,0.35)"
-            strokeColor="rgba(255,255,255,0.9)"
+            fillColor={withAlpha(course.green, 0.35)}
+            strokeColor={withAlpha(colors.onMap, 0.9)}
             strokeWidth={2}
           />
         )}
         <Polyline
           coordinates={[track.tee, track.pin]}
-          strokeColor="rgba(255,255,255,0.5)"
+          strokeColor={withAlpha(colors.onMap, 0.5)}
           strokeWidth={2}
           lineDashPattern={[6, 6]}
         />
@@ -56,7 +56,7 @@ export default function ShotMap({ track, height = 280 }: ShotMapProps) {
           <Polyline
             key={`line-${i}`}
             coordinates={[shots[i], s]}
-            strokeColor={s.putt ? colors.accent : "#FFFFFF"}
+            strokeColor={s.putt ? colors.accent : colors.onMap}
             strokeWidth={3}
           />
         ))}
@@ -80,22 +80,13 @@ export default function ShotMap({ track, height = 280 }: ShotMapProps) {
                 height: 22,
                 borderRadius: 11,
                 borderWidth: 2,
-                borderColor: "#FFFFFF",
+                borderColor: colors.onMap,
                 backgroundColor: s.putt ? colors.accent : colors.sky,
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <Text
-                style={[
-                  type.caption,
-                  {
-                    fontSize: 11,
-                    fontWeight: "700",
-                    color: s.putt ? colors.onAccent : "#FFFFFF",
-                  },
-                ]}
-              >
+              <Text style={[type.badge, { color: s.putt ? colors.onAccent : colors.onMap }]}>
                 {i + 1}
               </Text>
             </View>

@@ -1,7 +1,7 @@
 // Profile — account information, preferences and sign-out.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, View, ActivityIndicator, Platform, } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -12,6 +12,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { useSession } from "@/services/session";
 import { useTheme } from "@/theme";
 import Input from "@/components/Input";
+import ProfileSection from "@/components/ProfileSection";
 
 import type { ProfileForm } from "@/types/profile";
 
@@ -20,49 +21,6 @@ import {
   toProfileUpdate,
 } from "@/utils/profileValidation";
 import { useProfile } from "@/services/profile";
-
-
-function ProfileSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
-  const {
-    colors,
-    type,
-    radius,
-    space,
-    shadow,
-  } = useTheme();
-
-  return (
-    <View
-      style={[
-        {
-          backgroundColor: colors.surface,
-          borderRadius: radius.lg,
-          padding: space(2),
-          gap: space(2),
-        },
-        shadow,
-      ]}
-    >
-      <Text
-        accessibilityRole="header"
-        style={[
-          type.heading,
-          { color: colors.text },
-        ]}
-      >
-        {title}
-      </Text>
-
-      {children}
-    </View>
-  );
-}
 
 
 function ProfileField({
@@ -343,12 +301,11 @@ export default function Profile() {
             <Text
               accessibilityRole="header"
               style={[
-                type.heading,
+                type.sectionTitle,
                 {
                   flex: 1,
                   textAlign: "center",
                   color: colors.text,
-                  fontSize: 22,
                 },
               ]}
             >

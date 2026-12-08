@@ -5,7 +5,7 @@ import { Platform, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE, type MapStyleElement } from "react-native-maps";
 import { ACCESS_LABEL, type NearbyCourse } from "@/services/courses";
 import type { LatLng } from "@/utils/distance";
-import { useTheme } from "../theme";
+import { darkColors, useTheme } from "../theme";
 import { pinColorName } from "./CourseLegend";
 
 export type CourseMapProps = {
@@ -18,12 +18,12 @@ export type CourseMapProps = {
 
 // Google's map in the app's dark greens, so dark mode doesn't flash a white map
 const DARK_MAP: MapStyleElement[] = [
-  { elementType: "geometry", stylers: [{ color: "#17221B" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#9DADA3" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#0E1612" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#2C3D32" }] },
-  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#1A2E1F" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#12303F" }] },
+  { elementType: "geometry", stylers: [{ color: darkColors.surface }] },
+  { elementType: "labels.text.fill", stylers: [{ color: darkColors.muted }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: darkColors.bg }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: darkColors.border }] },
+  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: darkColors.tint }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: darkColors.skyTint }] },
 ];
 
 export default function CourseMap({
@@ -94,7 +94,7 @@ export default function CourseMap({
                   height: size,
                   borderRadius: size / 2,
                   borderWidth: selected ? 3 : 2,
-                  borderColor: "#FFFFFF",
+                  borderColor: colors.onMap,
                   backgroundColor: colors[pinColorName(c)],
                 }}
               />

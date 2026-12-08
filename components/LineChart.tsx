@@ -50,7 +50,7 @@ export default function LineChart({
   endLabel,
   height = 200,
 }: Props) {
-  const { colors, type, radius } = useTheme();
+  const { colors, type, radius, space } = useTheme();
   const [width, setWidth] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const selected = picked !== null && picked < points.length ? picked : points.length - 1;
@@ -165,7 +165,7 @@ export default function LineChart({
                 left: tipLeft,
                 top: Math.max(0, y(sel.value) - 44),
                 width: TOOLTIP_WIDTH,
-                paddingVertical: 4,
+                paddingVertical: space(0.5),
                 borderRadius: radius.sm,
                 borderWidth: 1,
                 borderColor: colors.border,
@@ -174,9 +174,7 @@ export default function LineChart({
               }}
             >
               <Text style={[type.label, { color: colors.text }]}>{formatValue(sel.value)}</Text>
-              <Text style={[type.caption, { color: colors.muted, fontSize: 11, lineHeight: 14 }]}>
-                {sel.label}
-              </Text>
+              <Text style={[type.micro, { color: colors.muted }]}>{sel.label}</Text>
             </View>
 
             {/* Tap targets: a full-height column per point, wider than the marker */}
@@ -201,7 +199,7 @@ export default function LineChart({
       </View>
 
       {(startLabel || endLabel) && (
-        <View style={{ flexDirection: "row", paddingLeft: Y_AXIS, marginTop: 4 }}>
+        <View style={{ flexDirection: "row", paddingLeft: Y_AXIS, marginTop: space(0.5) }}>
           <Text style={[type.caption, { flex: 1, color: colors.muted }]}>{startLabel}</Text>
           <Text style={[type.caption, { color: colors.muted }]}>{endLabel}</Text>
         </View>

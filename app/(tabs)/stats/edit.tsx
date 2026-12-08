@@ -495,7 +495,7 @@ function RoundForm({ existing }: { existing?: Round }) {
               onChange={(gir) => updateHole({ gir })}
             />
             <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Text style={[type.body, { flex: 1, color: colors.text, fontSize: 17 }]}>Putts</Text>
+              <Text style={[type.subtitle, { flex: 1, color: colors.text }]}>Putts</Text>
               <RoundIconButton
                 icon="remove"
                 label="One less putt"
@@ -505,10 +505,7 @@ function RoundForm({ existing }: { existing?: Round }) {
                 accessibilityLabel={
                   hole.putts === null ? "Putts not recorded" : `${hole.putts} putts`
                 }
-                style={[
-                  type.heading,
-                  { width: 48, textAlign: "center", color: colors.text, fontSize: 22 },
-                ]}
+                style={[type.sectionTitle, { width: 48, textAlign: "center", color: colors.text }]}
               >
                 {hole.putts ?? "–"}
               </Text>
@@ -524,7 +521,7 @@ function RoundForm({ existing }: { existing?: Round }) {
           ))}
 
           {thru > 0 && (
-            <Text style={[type.heading, { color: colors.primary, fontSize: 20 }]}>
+            <Text style={[type.sectionTitle, { color: colors.primary }]}>
               Thru {thru}: {totalStrokes(played)} ({formatToPar(toPar(played))})
             </Text>
           )}
@@ -562,7 +559,7 @@ function Field({
   const { colors, type, space } = useTheme();
   return (
     <View style={[{ gap: space(1) }, style]}>
-      <Text style={[type.caption, { color: colors.muted, fontSize: 14 }]}>{label}</Text>
+      <Text style={[type.small, { color: colors.muted }]}>{label}</Text>
       {children}
     </View>
   );
@@ -624,7 +621,7 @@ function YesNoRow({
   const { colors, type, space } = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space(1) }}>
-      <Text style={[type.body, { flex: 1, color: colors.text, fontSize: 17 }]}>{label}</Text>
+      <Text style={[type.subtitle, { flex: 1, color: colors.text }]}>{label}</Text>
       <Chip
         label="Yes"
         selected={value === true}

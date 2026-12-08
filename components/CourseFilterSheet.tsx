@@ -139,7 +139,7 @@ export default function CourseFilterSheet({
       {/* Modals open a new native window, so gestures need their own root here */}
       <GestureHandlerRootView style={{ flex: 1 }}>
         <Animated.View
-          style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.4)" }, backdropStyle]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, backdropStyle]}
         >
           <Pressable
             onPress={close}
@@ -185,7 +185,7 @@ export default function CourseFilterSheet({
               />
             </View>
 
-            <Text style={[type.heading, { color: colors.text, fontSize: 22 }]}>Filters</Text>
+            <Text style={[type.sectionTitle, { color: colors.text }]}>Filters</Text>
 
             <Text style={[type.overline, { color: colors.muted }]}>Course type</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space(1) }}>

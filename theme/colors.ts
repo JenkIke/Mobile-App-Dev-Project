@@ -23,6 +23,10 @@ export const lightColors = {
   onHero: "#FFFFFF", // main text on heroBg
   onHeroMuted: "#C8E6C9", // secondary text on heroBg
   onHeroLink: "#6AC2F4", // tagline + links on heroBg
+  heroSurface: "rgba(255,255,255,0.12)", // round buttons on heroBg
+  scrim: "rgba(0,0,0,0.4)", // dimmed backdrop behind sheets and dialogs
+  overlay: "rgba(0,0,0,0.6)", // dark pills and buttons floating on a map
+  onMap: "#FFFFFF", // text, icons, outlines and lines drawn on maps / overlay
 };
 
 /** Every colour token. Dark mode must define the same names, or TypeScript shows an error. */
@@ -52,7 +56,17 @@ export const darkColors: ColorTokens = {
   onHero: "#E8F0EA",
   onHeroMuted: "#9DADA3",
   onHeroLink: "#7CC8F0",
+  heroSurface: "rgba(255,255,255,0.12)",
+  scrim: "rgba(0,0,0,0.6)",
+  overlay: "rgba(0,0,0,0.6)",
+  onMap: "#FFFFFF",
 };
+
+/** "#RRGGBB" + opacity (0-1) -> "rgba(r,g,b,a)", e.g. withAlpha(course.green, 0.35) */
+export function withAlpha(hex: string, alpha: number): string {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
 
 /** Colours for the hole map illustration (Hole View screen) */
 export type CourseColors = {

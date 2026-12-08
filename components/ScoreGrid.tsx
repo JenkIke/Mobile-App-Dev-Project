@@ -15,7 +15,7 @@ const LABEL_WIDTH = 52;
 
 export default function ScoreGrid({ holes, selectedHole, onSelectHole }: Props) {
   const { colors, type, radius, shadow, space } = useTheme();
-  const rowLabel = [type.caption, { width: LABEL_WIDTH, color: colors.muted, fontSize: 14 }];
+  const rowLabel = [type.small, { width: LABEL_WIDTH, color: colors.muted }];
 
   return (
     <View
@@ -55,8 +55,8 @@ export default function ScoreGrid({ holes, selectedHole, onSelectHole }: Props) 
             }`}
             style={{ flex: 1, alignItems: "center", gap: space(1.5) }}
           >
-            <Text style={[type.caption, { color: colors.muted, fontSize: 14 }]}>{hole.number}</Text>
-            <Text style={[type.caption, { color: colors.text, fontSize: 14 }]}>{hole.par}</Text>
+            <Text style={[type.small, { color: colors.muted }]}>{hole.number}</Text>
+            <Text style={[type.small, { color: colors.text }]}>{hole.par}</Text>
             <View
               style={{
                 width: 28,
@@ -70,9 +70,8 @@ export default function ScoreGrid({ holes, selectedHole, onSelectHole }: Props) 
             >
               <Text
                 style={[
-                  type.caption,
+                  type.small,
                   {
-                    fontSize: 14,
                     fontWeight: "700",
                     color: selected ? colors.onPrimary : scored ? colors.text : colors.muted,
                   },

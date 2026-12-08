@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { Platform, Text, View } from "react-native";
 import MapView, { Marker, Polygon, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import type { CourseLayout } from "@/services/courseHoles";
-import { useTheme } from "../theme";
+import { useTheme, withAlpha } from "../theme";
 
 export type CourseOverviewMapProps = {
   layout: CourseLayout;
@@ -13,7 +13,7 @@ export type CourseOverviewMapProps = {
 };
 
 export default function CourseOverviewMap({ layout, onSelectHole }: CourseOverviewMapProps) {
-  const { colors, type, radius } = useTheme();
+  const { colors, course, type, radius, space } = useTheme();
   const map = useRef<MapView>(null);
 
   function fit() {
@@ -44,7 +44,7 @@ export default function CourseOverviewMap({ layout, onSelectHole }: CourseOvervi
           <Polyline
             key={`line-${h.number}`}
             coordinates={h.path}
-            strokeColor="rgba(255,255,255,0.85)"
+            strokeColor={withAlpha(colors.onMap, 0.85)}
             strokeWidth={2}
           />
         ))}
@@ -53,8 +53,8 @@ export default function CourseOverviewMap({ layout, onSelectHole }: CourseOvervi
             <Polygon
               key={`green-${h.number}`}
               coordinates={h.green}
-              fillColor="rgba(67,160,71,0.45)"
-              strokeColor="rgba(255,255,255,0.9)"
+              fillColor={withAlpha(course.green, 0.45)}
+              strokeColor={withAlpha(colors.onMap, 0.9)}
               strokeWidth={1}
             />
           ) : null,
@@ -72,18 +72,16 @@ export default function CourseOverviewMap({ layout, onSelectHole }: CourseOvervi
               style={{
                 minWidth: 22,
                 height: 22,
-                paddingHorizontal: 4,
+                paddingHorizontal: space(0.5),
                 borderRadius: 11,
                 borderWidth: 1.5,
-                borderColor: "#FFFFFF",
+                borderColor: colors.onMap,
                 backgroundColor: colors.heroBg,
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <Text style={[type.caption, { fontSize: 11, fontWeight: "700", color: "#FFFFFF" }]}>
-                {h.number}
-              </Text>
+              <Text style={[type.badge, { color: colors.onMap }]}>{h.number}</Text>
             </View>
           </Marker>
         ))}

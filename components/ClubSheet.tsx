@@ -101,7 +101,7 @@ export default function ClubSheet({ visible, onClose, editClubId }: Props) {
         onPress={onClose}
         accessibilityRole="button"
         accessibilityLabel="Close"
-        style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.4)" }]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
       />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -119,7 +119,7 @@ export default function ClubSheet({ visible, onClose, editClubId }: Props) {
             backgroundColor: colors.surfaceRaised,
           }}
         >
-          <Text style={[type.heading, { color: colors.text, fontSize: 22 }]}>
+          <Text style={[type.sectionTitle, { color: colors.text }]}>
             {editing ? editing.name : "Add Clubs"}
           </Text>
           {!editing && !bag.full && (
@@ -187,9 +187,7 @@ export default function ClubSheet({ visible, onClose, editClubId }: Props) {
           {showCarry && detailClub && (
             <View style={{ gap: space(0.5) }}>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={[type.caption, { color: colors.muted, fontSize: 14, flex: 1 }]}>
-                  Loft (optional)
-                </Text>
+                <Text style={[type.small, { color: colors.muted, flex: 1 }]}>Loft (optional)</Text>
                 {loft !== null && (
                   <Pressable
                     onPress={() => setLoft(null)}
@@ -197,9 +195,7 @@ export default function ClubSheet({ visible, onClose, editClubId }: Props) {
                     accessibilityLabel="Clear loft"
                     hitSlop={8}
                   >
-                    <Text style={[type.caption, { color: colors.skyText, fontSize: 14 }]}>
-                      Clear
-                    </Text>
+                    <Text style={[type.small, { color: colors.skyText }]}>Clear</Text>
                   </Pressable>
                 )}
               </View>

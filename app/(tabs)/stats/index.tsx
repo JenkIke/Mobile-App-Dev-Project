@@ -70,7 +70,7 @@ export default function Stats() {
             Stats
           </Text>
           {!loading && rounds.length > 0 && (
-            <Text style={[type.body, { color: colors.muted, fontSize: 17 }]}>{subtitle}</Text>
+            <Text style={[type.subtitle, { color: colors.muted }]}>{subtitle}</Text>
           )}
         </View>
 
@@ -150,9 +150,7 @@ function ChartCard({
       <View>
         <Text style={[type.body, { color: colors.muted }]}>{label}</Text>
         <View style={{ flexDirection: "row", alignItems: "baseline", gap: space(1) }}>
-          <Text style={[type.display, { color: colors.primary, fontSize: 44, lineHeight: 52 }]}>
-            {value}
-          </Text>
+          <Text style={[type.score, { color: colors.primary }]}>{value}</Text>
           {!!note && (
             <Text
               style={[
@@ -316,7 +314,7 @@ function RecentRounds({ rounds }: { rounds: Round[] }) {
       <View style={{ flexDirection: "row", alignItems: "center", marginTop: space(1) }}>
         <Text
           accessibilityRole="header"
-          style={[type.heading, { flex: 1, color: colors.text, fontSize: 22 }]}
+          style={[type.sectionTitle, { flex: 1, color: colors.text }]}
         >
           Recent rounds
         </Text>

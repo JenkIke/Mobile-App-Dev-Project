@@ -101,7 +101,7 @@ export default function CourseCard({
           <Ionicons name="golf" size={28} color={course.pin} />
         </View>
 
-        <View style={{ flex: 1, gap: 4 }}>
+        <View style={{ flex: 1, gap: space(0.5) }}>
           <Text style={[type.heading, { color: colors.text }]} numberOfLines={expanded ? 2 : 1}>
             {name}
           </Text>
@@ -110,7 +110,7 @@ export default function CourseCard({
             <View
               style={{
                 paddingHorizontal: space(1),
-                paddingVertical: 2,
+                paddingVertical: space(0.25),
                 borderRadius: radius.pill,
                 borderWidth: access === "unknown" ? 1 : 0,
                 borderColor: colors.border,
@@ -140,7 +140,7 @@ export default function CourseCard({
               favourite ? `Remove ${name} from favourites` : `Save ${name} as a favourite`
             }
             accessibilityState={{ selected: favourite }}
-            style={{ padding: 4 }}
+            style={{ padding: space(0.5) }}
           >
             <Ionicons
               name={favourite ? "star" : "star-outline"}

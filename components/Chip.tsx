@@ -45,13 +45,13 @@ export default function Chip({
       })}
     >
       {icon && <Ionicons name={icon} size={16} color={fg} />}
-      <Text style={[type.body, { fontWeight: "500", color: fg }]}>{label}</Text>
+      <Text style={[type.label, { color: fg }]}>{label}</Text>
       {count > 0 && (
         <View
           style={{
             minWidth: 20,
             height: 20,
-            paddingHorizontal: 5,
+            paddingHorizontal: space(0.625),
             borderRadius: radius.pill,
             backgroundColor: selected ? colors.onPrimary : colors.primary,
             alignItems: "center",

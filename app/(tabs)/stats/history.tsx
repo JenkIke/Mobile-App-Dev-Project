@@ -49,7 +49,7 @@ export default function RoundHistory() {
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ paddingHorizontal: screenPadding, paddingTop: space(1), gap: space(1) }}>
         <BackHeader title="Round History" fallback="/stats" />
-        <Text style={[type.body, { color: colors.muted, textAlign: "center", fontSize: 17 }]}>
+        <Text style={[type.subtitle, { color: colors.muted, textAlign: "center" }]}>
           {count} round{count === 1 ? "" : "s"} saved on this phone
         </Text>
         <View style={{ flexDirection: "row", gap: space(1), marginTop: space(1) }}>

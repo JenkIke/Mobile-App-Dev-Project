@@ -32,7 +32,7 @@ export default function BackHeader({ title, fallback = "/", onBack, right }: Pro
       <Text
         accessibilityRole="header"
         numberOfLines={1}
-        style={[type.heading, { flex: 1, textAlign: "center", color: colors.text, fontSize: 22 }]}
+        style={[type.sectionTitle, { flex: 1, textAlign: "center", color: colors.text }]}
       >
         {title}
       </Text>

@@ -9,8 +9,8 @@ export default function Stat({ value, label }: { value: string; label: string })
       style={[
         {
           flex: 1,
-          paddingVertical: 18,
-          paddingHorizontal: 14,
+          paddingVertical: space(2),
+          paddingHorizontal: space(2),
           gap: space(0.5),
           borderRadius: radius.lg,
           backgroundColor: colors.surface,
@@ -21,7 +21,7 @@ export default function Stat({ value, label }: { value: string; label: string })
       <Text style={[type.title, { color: colors.primary }]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      <Text style={[type.body, { color: colors.muted, fontSize: 14 }]} numberOfLines={1}>
+      <Text style={[type.small, { color: colors.muted }]} numberOfLines={1}>
         {label}
       </Text>
     </View>
