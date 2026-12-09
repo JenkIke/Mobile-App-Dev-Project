@@ -9,6 +9,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import Button from "@/components/Button";
 import InsightCard from "@/components/InsightCard";
 import Stat from "@/components/Stat";
+import { useUnits } from "@/services/profile";
 import { useRounds } from "@/services/rounds";
 import { useTheme } from "@/theme";
 import { formatDayDate } from "@/utils/date";
@@ -32,6 +33,7 @@ export default function RoundSummary() {
   const insets = useSafeAreaInsets();
   const { id, done } = useLocalSearchParams<{ id: string; done?: string }>();
   const { getRound, loading } = useRounds();
+  const unit = useUnits();
   const round = getRound(id);
 
   const finish = () => router.dismissTo((done || "/stats") as Href);
@@ -57,7 +59,7 @@ export default function RoundSummary() {
   const complete = isComplete(round);
   const putts = totalPutts(holes);
   const best = bestHole(holes);
-  const insight = roundInsight(round);
+  const insight = roundInsight(round, unit);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>

@@ -17,9 +17,10 @@ import {
   TEST_COURSE_ID,
   testCourse,
 } from "@/services/courseHoles";
+import { useUnits } from "@/services/profile";
 import { useRound } from "@/services/round";
 import { useTheme } from "@/theme";
-import { pathYards } from "@/utils/distance";
+import { formatYards, pathYards } from "@/utils/distance";
 
 type Params = {
   courseId: string;
@@ -33,6 +34,7 @@ export default function RoundSetup() {
   const { colors, course, type, radius, shadow, screenPadding, space } = useTheme();
   const { courseId, name, address } = useLocalSearchParams<Params>();
   const { start, startCourse } = useRound();
+  const unit = useUnits();
   // Also gets GPS going before the first hole
   const live = useLiveLocation();
   const isTest = courseId === TEST_COURSE_ID;
@@ -109,7 +111,7 @@ export default function RoundSetup() {
             </Text>
             {layout ? (
               <Text style={[type.body, { color: colors.muted }]}>
-                {layout.holes.length} holes • Par {par} • {yards.toLocaleString()} yds
+                {layout.holes.length} holes • Par {par} • {formatYards(yards, unit)}
               </Text>
             ) : (
               !!address && (
@@ -157,7 +159,7 @@ export default function RoundSetup() {
                   ? "Finding your GPS position…"
                   : "Three short holes start where you are standing: 30 m north, then 40 m and 40 m back round in a loop. Long-press the map on a hole to move its pin. Go outside for the best GPS."
               : layout
-                ? "On each hole, tap Mark Shot where your ball is. TeeMetric draws the line to the pin, shows the yards left and suggests a club from your bag."
+                ? "On each hole, tap Mark Shot where your ball is. TeeMetric draws the line to the pin, shows the distance left and suggests a club from your bag."
                 : "Hole tracking isn't available for this course yet."}
           </Text>
         </View>

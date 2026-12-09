@@ -6,5 +6,6 @@ android/
 ios/
 package-lock.json
 assets/
-# Team-edited doc; Prettier would re-pad every table and make diffs noisy
+# Team-edited docs; Prettier would re-pad every table and make diffs noisy
 ARCHITECTURE.md
+SCOPE_CHANGES.md

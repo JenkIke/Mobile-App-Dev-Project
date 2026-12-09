@@ -1,6 +1,7 @@
 // Add / Edit Round. No mockup: the hole editor follows the Scorecard (mockup-08-scorecard.png).
-// Par and yardage are entered by hand. Picking a course you've played before copies its pars and
-// yardages from your last round there. Open with ?id=<round id> to edit a saved round.
+// Par and yardage are entered by hand (in the golfer's unit from Profile, saved as yards). Picking
+// a course you've played before copies its pars and yardages from your last round there. Open
+// with ?id=<round id> to edit a saved round.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ComponentProps, type ReactNode } from "react";
@@ -20,11 +21,13 @@ import Chip from "@/components/Chip";
 import Input from "@/components/Input";
 import ScoreGrid from "@/components/ScoreGrid";
 import { useSavedCourses } from "@/hooks/useSavedCourses";
+import { useUnits } from "@/services/profile";
 import { newRoundId, useRounds } from "@/services/rounds";
 import { useTheme } from "@/theme";
 import type { HolesPlayed, HoleScore, Round } from "@/types/round";
 import { confirmAction } from "@/utils/confirm";
 import { addDays, formatDayDate, formatShortDate, todayISO } from "@/utils/date";
+import { formatYards, fromYards, toYards } from "@/utils/distance";
 import {
   formatToPar,
   HOLE_RANGE,
@@ -105,6 +108,7 @@ function RoundForm({ existing }: { existing?: Round }) {
   const { colors, type, radius, shadow, screenPadding, space } = useTheme();
   const { rounds, saveRound } = useRounds();
   const { favourites, recent } = useSavedCourses();
+  const unit = useUnits();
   const [initial] = useState(() => draftFrom(existing));
   const [draft, setDraft] = useState(initial);
   const [first, last] = HOLE_RANGE[draft.holesPlayed];
@@ -196,9 +200,10 @@ function RoundForm({ existing }: { existing?: Round }) {
   const setPar = (par: number) =>
     updateHole({ par, fairwayHit: par === 3 ? null : hole.fairwayHit });
 
+  // Typed in the golfer's unit, saved in yards
   const setYards = (text: string) => {
     const digits = text.replace(/\D/g, "").slice(0, 3);
-    updateHole({ yards: digits ? Number(digits) : null });
+    updateHole({ yards: digits ? toYards(Number(digits), unit) : null });
   };
 
   const changeStrokes = (delta: 1 | -1) => {
@@ -394,7 +399,7 @@ function RoundForm({ existing }: { existing?: Round }) {
                 </Text>
                 <Text style={[type.body, { color: colors.muted }]}>
                   Par {hole.par}
-                  {hole.yards ? `  •  ${hole.yards} yds` : ""}
+                  {hole.yards ? `  •  ${formatYards(hole.yards, unit)}` : ""}
                 </Text>
               </View>
               <RoundIconButton
@@ -421,8 +426,8 @@ function RoundForm({ existing }: { existing?: Round }) {
               </Field>
               <View style={{ flex: 1 }}>
                 <Input
-                  label="Yards (optional)"
-                  value={hole.yards === null ? "" : String(hole.yards)}
+                  label={unit === "yards" ? "Yards (optional)" : "Metres (optional)"}
+                  value={hole.yards === null ? "" : String(fromYards(hole.yards, unit))}
                   onChangeText={setYards}
                   placeholder="–"
                   keyboardType="number-pad"

@@ -1,7 +1,9 @@
 // scoring.ts — score maths for one round (totals, to par, fairways, greens, best hole) and across
 // rounds (averages, trends, caddie insights). Pure functions: no React, no storage.
+import type { DistanceUnit } from "@/types/profile";
 import type { HolesPlayed, HoleScore, Round } from "@/types/round";
 import { daysBetween, todayISO } from "./date";
+import { formatYards, fromYards } from "./distance";
 
 // ---------- Holes ----------
 
@@ -198,11 +200,13 @@ export function formatNumber(value: number | null, decimals = 1): string {
 
 // ---------- Caddie insights (rule-based, from the golfer's own rounds; no AI) ----------
 
-const PAR_TIPS: Record<number, string> = {
-  3: "Practise approach shots from 120–180 yards this week.",
-  4: "Work on keeping your tee shot in play.",
-  5: "Plan your lay-up so you leave a full wedge in.",
-};
+/** What to practise for the par type that costs the most, with distances in the golfer's unit */
+function parTip(par: number, unit: DistanceUnit): string {
+  if (par === 3)
+    return `Practise approach shots from ${fromYards(120, unit)}–${formatYards(180, unit)} this week.`;
+  if (par === 4) return "Work on keeping your tee shot in play.";
+  return "Plan your lay-up so you leave a full wedge in.";
+}
 
 /** The par type (3, 4 or 5) with the highest average score over par, with at least `minHoles` */
 function worstParType(holes: HoleScore[], minHoles: number) {
@@ -217,7 +221,7 @@ function worstParType(holes: HoleScore[], minHoles: number) {
 }
 
 /** A tip for the Stats screen from the golfer's recent rounds. null when there's too little data. */
-export function statsInsight(all: Round[]): string | null {
+export function statsInsight(all: Round[], unit: DistanceUnit = "yards"): string | null {
   const recent = all.filter(isComplete).sort(byNewest).slice(0, 10);
   const holes = recent.flatMap((r) => r.holes);
   if (holes.length < 9) return null;
@@ -225,12 +229,12 @@ export function statsInsight(all: Round[]): string | null {
   const puttHoles = holes.filter((h) => h.putts !== null);
   const threePuttRate = puttHoles.length >= 9 ? threePutts(puttHoles) / puttHoles.length : 0;
   if (threePuttRate >= 0.15) {
-    return `You three-putt on ${Math.round(threePuttRate * 100)}% of holes. Spend time on lag putts from 30 feet to cut them down.`;
+    return `You three-putt on ${Math.round(threePuttRate * 100)}% of holes. Spend time on lag putts from ${unit === "yards" ? "30 feet" : "9 metres"} to cut them down.`;
   }
 
   const worst = worstParType(holes, 3);
   if (worst) {
-    return `Par ${worst.par}s cost you the most strokes: ${formatNumber(worst.overPar)} over par a hole on average. ${PAR_TIPS[worst.par]}`;
+    return `Par ${worst.par}s cost you the most strokes: ${formatNumber(worst.overPar)} over par a hole on average. ${parTip(worst.par, unit)}`;
   }
 
   const fw = fairways(holes);
@@ -241,7 +245,7 @@ export function statsInsight(all: Round[]): string | null {
 }
 
 /** A tip for the Round Summary from this round alone. null when there's too little data. */
-export function roundInsight(round: Round): string | null {
+export function roundInsight(round: Round, unit: DistanceUnit = "yards"): string | null {
   const holes = scoredHoles(round.holes);
   if (holes.length < 3) return null;
 
@@ -257,7 +261,7 @@ export function roundInsight(round: Round): string | null {
 
   const worst = worstParType(holes, 2);
   if (worst) {
-    return `Par ${worst.par}s were the toughest today at ${formatNumber(worst.overPar)} over par a hole. ${PAR_TIPS[worst.par]}`;
+    return `Par ${worst.par}s were the toughest today at ${formatNumber(worst.overPar)} over par a hole. ${parTip(worst.par, unit)}`;
   }
   return toPar(holes) <= 0 ? "Par or better. Great round!" : null;
 }

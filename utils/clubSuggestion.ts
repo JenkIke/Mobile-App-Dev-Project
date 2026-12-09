@@ -2,6 +2,8 @@
 // golfer entered in My Bag; clubs without one fall back to typical amateur carry distances.
 import type { BagClub } from "@/services/bag";
 import { clubById } from "@/services/clubs";
+import type { DistanceUnit } from "@/types/profile";
+import { formatYards } from "@/utils/distance";
 
 /** Typical amateur carry distances in yards, for clubs without one in My Bag */
 const TYPICAL_CARRY: Record<string, number> = {
@@ -84,21 +86,26 @@ export function suggestClub(distanceYds: number, bag: BagClub[]): ClubSuggestion
 /** Over this many yards less than a full swing, the caddie says to swing softer */
 const SOFT_SWING_YDS = 15;
 
-/** Why the caddie picked this club, in a sentence or two */
-export function explainSuggestion(s: ClubSuggestion, distanceYds: number): string {
+/** Why the caddie picked this club, in a sentence or two, with distances in the golfer's unit */
+export function explainSuggestion(
+  s: ClubSuggestion,
+  distanceYds: number,
+  unit: DistanceUnit = "yards",
+): string {
+  const d = (yds: number) => formatYards(yds, unit);
   if (s.carryYds == null) {
-    return `You're ${distanceYds} yds from the pin, close enough to putt. If you're just off the green, a chip works too.`;
+    return `You're ${d(distanceYds)} from the pin, close enough to putt. If you're just off the green, a chip works too.`;
   }
   const carry = s.fromBag
-    ? `Your ${s.name} carries ${s.carryYds} yds (from My Bag)`
-    : `A typical ${s.name} carries ${s.carryYds} yds`;
+    ? `Your ${s.name} carries ${d(s.carryYds)} (from My Bag)`
+    : `A typical ${s.name} carries ${d(s.carryYds)}`;
   const why =
     s.carryYds >= distanceYds
-      ? `, the shortest club that reaches ${distanceYds} yds.`
-      : `. Nothing in your bag reaches ${distanceYds} yds, so this is your longest club.`;
+      ? `, the shortest club that reaches ${d(distanceYds)}.`
+      : `. Nothing in your bag reaches ${d(distanceYds)}, so this is your longest club.`;
   const soft =
     s.carryYds - distanceYds > SOFT_SWING_YDS
-      ? ` That's ${s.carryYds - distanceYds} yds more than you need, so take a shorter, softer swing.`
+      ? ` That's ${d(s.carryYds - distanceYds)} more than you need, so take a shorter, softer swing.`
       : "";
   const tip = s.fromBag ? "" : " Add your own carry distances in My Bag for better picks.";
   return carry + why + soft + tip;

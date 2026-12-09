@@ -2,7 +2,7 @@
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useContext, useEffect, useState, type ReactNode, } from "react";
-import type { Profile, ProfileUpdate, } from "@/types/profile";
+import type { DistanceUnit, Profile, ProfileUpdate, } from "@/types/profile";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
 
@@ -337,4 +337,9 @@ export function useProfile(): ProfileContextValue {
   }
 
   return context;
+}
+
+/** The golfer's distance unit from Profile; yards until the profile has loaded */
+export function useUnits(): DistanceUnit {
+  return useProfile().profile?.preferred_units ?? "yards";
 }

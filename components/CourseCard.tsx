@@ -1,6 +1,7 @@
 // CourseCard.tsx — one golf course: name, distance, public/private and rating (Figma: CourseCard).
 // Tapping it opens it up to show the address with Save favourite, Get directions and Start round.
-// The star saves it as a favourite: outlined when not saved, filled when saved.
+// The star saves it as a favourite: outlined when not saved, filled when saved. Courses with hole
+// data get a yellow "Tracking" badge; on the others, Start round is replaced by a short note.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
@@ -23,7 +24,7 @@ type CourseCardProps = {
   onPress?: () => void;
   onToggleFavourite?: () => void;
   onDirections?: () => void;
-  /** Only given for courses with hole data; the Start round button is hidden otherwise */
+  /** Only given for courses with hole data; without it the card says tracking isn't available */
   onStartRound?: () => void;
 };
 
@@ -51,9 +52,11 @@ export default function CourseCard({
 }: CourseCardProps) {
   const { colors, course, type, radius, shadow, space } = useTheme();
   const badge = BADGE[access];
+  const tracked = !!onStartRound;
   const details = [
     distance,
     ACCESS_LABEL[access],
+    tracked && "round tracking available",
     rating != null && `rated ${rating.toFixed(1)}`,
     favourite && "favourite",
   ]
@@ -105,7 +108,9 @@ export default function CourseCard({
           <Text style={[type.heading, { color: colors.text }]} numberOfLines={expanded ? 2 : 1}>
             {name}
           </Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space(1) }}>
+          <View
+            style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space(1) }}
+          >
             {distance && <Text style={[type.body, { color: colors.muted }]}>{distance}</Text>}
             <View
               style={{
@@ -121,6 +126,22 @@ export default function CourseCard({
                 {ACCESS_LABEL[access]}
               </Text>
             </View>
+            {tracked && (
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: space(0.5),
+                  paddingHorizontal: space(1),
+                  paddingVertical: space(0.25),
+                  borderRadius: radius.pill,
+                  backgroundColor: colors.accent,
+                }}
+              >
+                <Ionicons name="flag" size={12} color={colors.onAccent} />
+                <Text style={[type.caption, { color: colors.onAccent }]}>Tracking</Text>
+              </View>
+            )}
           </View>
           {rating != null && (
             <Text style={[type.caption, { color: colors.muted }]}>
@@ -188,7 +209,17 @@ export default function CourseCard({
               style={{ flex: 1 }}
             />
           </View>
-          {onStartRound && <Button label="Start round" icon="golf" onPress={onStartRound} />}
+          {onStartRound ? (
+            <Button label="Start round" icon="golf" onPress={onStartRound} />
+          ) : (
+            <View style={{ flexDirection: "row", gap: space(1) }}>
+              <Ionicons name="information-circle-outline" size={16} color={colors.muted} />
+              <Text style={[type.caption, { flex: 1, color: colors.muted }]}>
+                Round tracking isn&apos;t available for this course yet. Courses you can track have
+                a yellow pin and a Tracking badge.
+              </Text>
+            </View>
+          )}
         </Animated.View>
       )}
     </View>

@@ -11,12 +11,13 @@ import Chip from "@/components/Chip";
 import ScoreGrid from "@/components/ScoreGrid";
 import ShotMap from "@/components/ShotMap";
 import Stat from "@/components/Stat";
+import { useUnits } from "@/services/profile";
 import { useRounds } from "@/services/rounds";
 import { useTheme } from "@/theme";
 import type { HoleScore } from "@/types/round";
 import { confirmAction } from "@/utils/confirm";
 import { formatDayDate } from "@/utils/date";
-import { yardsBetween } from "@/utils/distance";
+import { formatYards, yardsBetween } from "@/utils/distance";
 import {
   fairways,
   formatRatio,
@@ -184,6 +185,7 @@ function ShotMapSection({
   onSelect: (hole: number) => void;
 }) {
   const { colors, type, space } = useTheme();
+  const unit = useUnits();
   const tracked = holes.filter((h) => h.track && h.track.shots.length > 0);
   if (tracked.length === 0) return null;
   const hole = tracked.find((h) => h.number === selected) ?? tracked[0];
@@ -195,7 +197,7 @@ function ShotMapSection({
     : putts.length === 0
       ? "Holed from off the green, no putts."
       : `${putts.length} ${putts.length === 1 ? "putt" : "putts"}, from ` +
-        putts.map((p) => `${yardsBetween(p, track.pin)} yds`).join(", ") +
+        putts.map((p) => formatYards(yardsBetween(p, track.pin), unit)).join(", ") +
         ".";
 
   const dot = (color: string, text: string) => (

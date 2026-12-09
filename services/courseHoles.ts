@@ -79,6 +79,9 @@ const courses = new Map<string, CourseHoleData>(
   ]),
 );
 
+/** How many courses a round can be tracked on (shown on the Play tab) */
+export const TRACKED_COURSE_COUNT = courses.size;
+
 /** true when we have hole layouts, so a round can be started on this course */
 export const hasHoleData = (placeId: string) => courses.has(placeId);
 

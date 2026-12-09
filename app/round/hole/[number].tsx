@@ -1,5 +1,5 @@
 // Hole View (mockup-06-hole-view.png). Satellite map of the hole with live GPS. The golfer taps
-// Mark Shot where their ball is: the app draws the line to the pin, shows the yards left and
+// Mark Shot where their ball is: the app draws the line to the pin, shows the distance left and
 // suggests a club from their bag (tap it to see why). Each new mark also shows how far the last
 // shot went. On a dogleg the distances follow the hole: straight to the corner, then on to the pin.
 // On the green, "In the hole" records the last stroke and finishes the hole. A hole has to be
@@ -16,12 +16,22 @@ import ConfirmDialog, { type DialogSpec } from "@/components/ConfirmDialog";
 import HoleMap, { type SimulateMode } from "@/components/HoleMap";
 import { useLiveLocation } from "@/hooks/useLiveLocation";
 import { useBag } from "@/services/bag";
+import { useUnits } from "@/services/profile";
 import { isOnGreen, MAP_ATTRIBUTION, routeToPin, TEST_COURSE_ID } from "@/services/courseHoles";
 import { holeStats, isHoled, shotCount, toSavedRound, useRound } from "@/services/round";
 import { useRounds } from "@/services/rounds";
 import { useTheme, withAlpha } from "@/theme";
 import { explainSuggestion, suggestClub } from "@/utils/clubSuggestion";
-import { distanceMeters, pathYards, yardsBetween, type LatLng } from "@/utils/distance";
+import {
+  distanceMeters,
+  formatMetersAs,
+  formatYards,
+  fromYards,
+  pathYards,
+  unitName,
+  yardsBetween,
+  type LatLng,
+} from "@/utils/distance";
 import { formatToPar, scoreName } from "@/utils/scoring";
 
 /** Farther than this from the pin, the golfer isn't on this hole yet */
@@ -52,6 +62,7 @@ export default function HoleView() {
   const [dialog, setDialog] = useState<DialogSpec | null>(null);
   const insets = useSafeAreaInsets();
   const { clubs } = useBag();
+  const unit = useUnits();
   const gps = useLiveLocation();
   // Testing: with Simulate on, "you" are wherever you last tapped the map, not where the GPS says
   const live = simulated ? { position: simulated, accuracy: 3, denied: false } : gps;
@@ -284,7 +295,7 @@ export default function HoleView() {
           <View style={{ flex: 1, gap: space(0.25) }}>
             <Text style={[type.display, { color: colors.onHero }]}>Hole {hole.number}</Text>
             <Text style={[type.subtitle, { color: colors.onHeroMuted }]}>
-              {[hole.par && `Par ${hole.par}`, `${pathYards(hole.path)} yds`, course.courseName]
+              {[hole.par && `Par ${hole.par}`, formatYards(pathYards(hole.path), unit), course.courseName]
                 .filter(Boolean)
                 .join("  •  ")}
             </Text>
@@ -353,7 +364,7 @@ export default function HoleView() {
               <Pressable
                 onPress={() => setShowGreen(false)}
                 accessibilityRole="button"
-                accessibilityLabel={`To the green: front ${greenDistances.front ?? "unknown"}, centre ${greenDistances.center}, back ${greenDistances.back ?? "unknown"} yards`}
+                accessibilityLabel={`To the green in ${unitName(unit)}: front ${greenDistances.front == null ? "unknown" : fromYards(greenDistances.front, unit)}, centre ${fromYards(greenDistances.center, unit)}, back ${greenDistances.back == null ? "unknown" : fromYards(greenDistances.back, unit)}`}
                 accessibilityHint="Hides the green distances"
                 accessibilityState={{ expanded: true }}
                 style={({ pressed }) => ({
@@ -381,7 +392,9 @@ export default function HoleView() {
                     yds == null ? null : (
                       <View key={labelText}>
                         <Text style={[type.caption, { color: colors.muted }]}>{labelText}</Text>
-                        <Text style={[type.title, { color, lineHeight: 30 }]}>{yds}</Text>
+                        <Text style={[type.title, { color, lineHeight: 30 }]}>
+                          {fromYards(yds, unit)}
+                        </Text>
                       </View>
                     ),
                   )}
@@ -449,7 +462,7 @@ export default function HoleView() {
                     ? "Location off"
                     : !live.position
                       ? "Finding GPS"
-                      : `GPS ±${Math.round(live.accuracy ?? 0)} m`}
+                      : `GPS ±${formatMetersAs(live.accuracy ?? 0, unit)}`}
           </Text>
         </View>
 
@@ -578,7 +591,9 @@ export default function HoleView() {
                   }}
                 >
                   <Text style={[type.label, { color: colors.skyText }]}>
-                    {dogleg ? `${dogleg.toBend} yds to the bend` : `${toPin} yds to pin`}
+                    {dogleg
+                      ? `${formatYards(dogleg.toBend, unit)} to the bend`
+                      : `${formatYards(toPin ?? 0, unit)} to pin`}
                   </Text>
                 </View>
               )}
@@ -604,14 +619,16 @@ export default function HoleView() {
                     }}
                   >
                     <Text style={[type.caption, { color: colors.muted }]}>{labelText}</Text>
-                    <Text style={[type.label, { color: colors.text }]}>{yds} yds</Text>
+                    <Text style={[type.label, { color: colors.text }]}>
+                      {formatYards(yds, unit)}
+                    </Text>
                   </View>
                 ))}
               </View>
             )}
             <Text style={[type.body, { color: showWhy ? colors.text : colors.muted }]}>
               {showWhy && suggestion && shotYds != null
-                ? explainSuggestion(suggestion, shotYds) +
+                ? explainSuggestion(suggestion, shotYds, unit) +
                   (dogleg ? " The hole bends, so this is for the straight shot to the corner." : "")
                 : !onHole && holeShots.length === 0
                   ? "You're not on this hole yet. Distances are from the tee."
@@ -619,7 +636,7 @@ export default function HoleView() {
                       holeShots.length === 0
                         ? "Tap Mark Shot where your ball is"
                         : `${holeShots.length} ${holeShots.length === 1 ? "shot" : "shots"} marked`,
-                      lastShotYds != null && `last shot ${lastShotYds} yds`,
+                      lastShotYds != null && `last shot ${formatYards(lastShotYds, unit)}`,
                       onGreen && "you're on the green",
                     ]
                       .filter(Boolean)
