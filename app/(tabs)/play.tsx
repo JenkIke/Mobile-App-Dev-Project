@@ -1,7 +1,8 @@
 // Play: Select Course (mockup-04-course-select.png). Golf courses on a map and in a list:
 // Nearby (verified first, then unverified), Favourites and Recent, with filters for course type
 // and search distance. Tapping a course or its pin moves it to the top with Save favourite and
-// Get directions (opens the Google Maps app).
+// Get directions (opens the Google Maps app). Only courses with bundled hole data
+// (services/courseHoles.ts) can start a round: they have yellow pins and a Tracking badge.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -27,7 +28,7 @@ import CourseLegend from "@/components/CourseLegend";
 import CourseMap from "@/components/CourseMap";
 import { useNearbyCourses } from "@/hooks/useNearbyCourses";
 import { useSavedCourses } from "@/hooks/useSavedCourses";
-import { hasHoleData, TEST_COURSE_ID } from "@/services/courseHoles";
+import { hasHoleData, TEST_COURSE_ID, TRACKED_COURSE_COUNT } from "@/services/courseHoles";
 import {
   byAccess,
   DEFAULT_RADIUS_KM,
@@ -124,7 +125,7 @@ export default function Play() {
     );
   }
 
-  /** Round Setup (mockup-05). Round tracking itself isn't built yet. */
+  /** Round Setup (mockup-05), for courses with hole data */
   function startRound(course: NearbyCourse) {
     addRecent(course);
     router.push({
@@ -280,6 +281,10 @@ export default function Play() {
       {!nearbyDenied && (
         <View style={{ gap: space(1) }}>
           <CourseLegend />
+          <Text style={[type.caption, { color: colors.muted }]}>
+            Round tracking works at {TRACKED_COURSE_COUNT} courses so far, shown with a yellow pin
+            and a Tracking badge. You can still find, save and get directions to any course.
+          </Text>
           <CourseMap
             position={position}
             courses={shown}

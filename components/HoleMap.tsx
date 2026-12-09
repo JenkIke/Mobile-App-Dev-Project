@@ -1,17 +1,20 @@
 // HoleMap.tsx — satellite map of one hole, turned so the tee is at the bottom and the green at
 // the top. Shows the green, the line of the hole, the tee, the flag, every marked shot with the
 // distance between shots, and the way still to go: a dashed line to the pin, bending round the
-// corner on a dogleg, with the yards on each leg.
+// corner on a dogleg, with the distance on each leg (in the golfer's unit from Profile).
 // (Web uses HoleMap.web.tsx.)
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import MapView, { Marker, Polygon, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import type { Hole } from "@/services/courseHoles";
+import { useUnits } from "@/services/profile";
 import type { Shot } from "@/services/round";
 import {
   bearing,
   distanceMeters,
+  formatYards,
+  fromYards,
   midpoint,
   pathYards,
   yardsBetween,
@@ -28,7 +31,7 @@ export type HoleMapProps = {
   route?: LatLng[] | null;
   /** Long-press on the map (the test course uses it to move the pin) */
   onLongPress?: (point: LatLng) => void;
-  /** Shows where the front and back yardages are measured to */
+  /** Shows where the front and back distances (in yards) are measured to */
   greenEdges?: { front: LatLng; back: LatLng; frontYds: number; backYds: number } | null;
   /**
    * Testing: two buttons, "you" and the flag. Tapping the map moves whichever is highlighted.
@@ -99,6 +102,7 @@ export default function HoleMap({
   simulate,
 }: HoleMapProps) {
   const { colors, course, type, radius, space } = useTheme();
+  const unit = useUnits();
   const map = useRef<MapView>(null);
 
   // Swing round to the new hole whenever the hole changes (not when only its pin moves)
@@ -222,7 +226,7 @@ export default function HoleMap({
             anchor={{ x: 0.5, y: 0.5 }}
             tracksViewChanges
           >
-            {label(`${yardsBetween(shots[i], s)} yds`)}
+            {label(formatYards(yardsBetween(shots[i], s), unit))}
           </Marker>
         ))}
 
@@ -242,7 +246,7 @@ export default function HoleMap({
             anchor={{ x: 0.5, y: 0.5 }}
             tracksViewChanges
           >
-            {label(`${yardsBetween(a, b)} yds`, "accent")}
+            {label(formatYards(yardsBetween(a, b), unit), "accent")}
           </Marker>
         ))}
         {route?.slice(1, -1).map((corner) => (
@@ -279,7 +283,7 @@ export default function HoleMap({
               anchor={{ x: 0.5, y: 0.5 }}
               tracksViewChanges
             >
-              {label(`${name} ${yds}`, "accent")}
+              {label(`${name} ${fromYards(yds, unit)}`, "accent")}
             </Marker>
           ))}
 

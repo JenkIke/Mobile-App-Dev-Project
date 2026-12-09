@@ -9,6 +9,8 @@ import {
   MAX_CLUBS,
   type Club,
 } from "@/services/clubs";
+import { useUnits } from "@/services/profile";
+import { fromYards, toYards, unitName } from "@/utils/distance";
 import { useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -32,6 +34,7 @@ type Props = {
   editClubId?: string | null;
 };
 
+/** Longest carry accepted, in yards */
 const MAX_CARRY = 450;
 const LOFT_STEP = 0.5;
 
@@ -47,16 +50,20 @@ export default function ClubSheet({ visible, onClose, editClubId }: Props) {
 
   const [selected, setSelected] = useState<string[]>([]);
   const current = bag.clubs.find((c) => c.clubId === editClubId);
-  const [carry, setCarry] = useState(() =>
-    current?.carryYds != null ? String(current.carryYds) : "",
+  // Carry is typed in the golfer's unit (Profile) and saved in yards
+  const unit = useUnits();
+  const maxCarry = fromYards(MAX_CARRY, unit);
+  const [initialCarry] = useState(() =>
+    current?.carryYds != null ? String(fromYards(current.carryYds, unit)) : "",
   );
+  const [carry, setCarry] = useState(initialCarry);
   const [loft, setLoft] = useState<number | null>(() => current?.loft ?? null);
   const sliding = useRef(false);
 
   const carryNumber = carry.trim() === "" ? null : Number(carry);
   const carryValid =
     carryNumber === null ||
-    (Number.isInteger(carryNumber) && carryNumber > 0 && carryNumber <= MAX_CARRY);
+    (Number.isInteger(carryNumber) && carryNumber > 0 && carryNumber <= maxCarry);
   const room = MAX_CLUBS - bag.clubs.length;
   const showCarry = editing !== undefined || selected.length === 1;
   const detailClub = editing ?? (selected.length === 1 ? clubById(selected[0]) : undefined);
@@ -75,7 +82,14 @@ export default function ClubSheet({ visible, onClose, editClubId }: Props) {
 
   function save() {
     if (!canSave) return;
-    const details = showCarry ? { carryYds: carryNumber, loft } : { carryYds: null, loft: null };
+    // Unchanged carry keeps its saved yards, so converting to metres and back can't shift it
+    const carryYds =
+      carry === initialCarry && current
+        ? current.carryYds
+        : carryNumber === null
+          ? null
+          : toYards(carryNumber, unit);
+    const details = showCarry ? { carryYds, loft } : { carryYds: null, loft: null };
     if (editing) bag.updateClub(editing.id, details);
     else for (const id of selected) bag.addClub(id, details);
     onClose();
@@ -168,18 +182,18 @@ export default function ClubSheet({ visible, onClose, editClubId }: Props) {
           {showCarry && (
             <View style={{ gap: space(0.5) }}>
               <Input
-                label="Average carry (yards, optional)"
+                label={`Average carry (${unitName(unit)}, optional)`}
                 value={carry}
                 onChangeText={(t) => setCarry(t.replace(/[^0-9]/g, ""))}
                 keyboardType="number-pad"
-                placeholder="e.g. 150"
+                placeholder={`e.g. ${fromYards(150, unit)}`}
                 maxLength={3}
                 returnKeyType="done"
                 onSubmitEditing={save}
               />
               {!carryValid && (
                 <Text style={[type.caption, { color: colors.danger }]}>
-                  Enter a distance between 1 and {MAX_CARRY} yards.
+                  Enter a distance between 1 and {maxCarry} {unitName(unit)}.
                 </Text>
               )}
             </View>

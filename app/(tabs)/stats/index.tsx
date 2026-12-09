@@ -13,10 +13,12 @@ import RoundRow from "@/components/RoundRow";
 import Stat from "@/components/Stat";
 import { useBag } from "@/services/bag";
 import { clubById } from "@/services/clubs";
+import { useUnits } from "@/services/profile";
 import { useRounds } from "@/services/rounds";
 import { useTheme } from "@/theme";
 import type { Round } from "@/types/round";
 import { formatShortDate } from "@/utils/date";
+import { formatYards, fromYards, unitName } from "@/utils/distance";
 import {
   formatNumber,
   roundDetail,
@@ -42,10 +44,11 @@ const pctText = (value: number | null) => (value === null ? "–" : `${Math.roun
 export default function Stats() {
   const { colors, type, radius, shadow, screenPadding, space } = useTheme();
   const { rounds, loading } = useRounds();
+  const unit = useUnits();
   const [tab, setTab] = useState<Tab>("score");
 
   const summary = summarizeRounds(rounds);
-  const insight = statsInsight(rounds);
+  const insight = statsInsight(rounds, unit);
   const n = summary.rounds.length;
   const subtitle =
     n === 0
@@ -251,11 +254,12 @@ function PuttsTab({ summary }: { summary: StatsSummary }) {
 function ClubsTab() {
   const { colors, type, radius, space } = useTheme();
   const { clubs } = useBag();
+  const unit = useUnits();
   const withCarry = clubs.filter((c) => c.carryYds);
   const longest = Math.max(0, ...withCarry.map((c) => c.carryYds ?? 0));
 
   return (
-    <ChartCard label="Longest carry" value={longest ? `${longest} yds` : "–"}>
+    <ChartCard label="Longest carry" value={longest ? formatYards(longest, unit) : "–"}>
       {withCarry.length === 0 ? (
         <>
           <EmptyChart text="Add carry distances to the clubs in My Bag to compare them here." />
@@ -269,7 +273,7 @@ function ClubsTab() {
               <View
                 key={c.clubId}
                 accessible
-                accessibilityLabel={`${name}: ${c.carryYds} yards`}
+                accessibilityLabel={`${name}: ${fromYards(c.carryYds ?? 0, unit)} ${unitName(unit)}`}
                 style={{ flexDirection: "row", alignItems: "center", gap: space(1.5) }}
               >
                 <Text style={[type.label, { width: 72, color: colors.text }]} numberOfLines={1}>
@@ -293,7 +297,7 @@ function ClubsTab() {
                   />
                 </View>
                 <Text style={[type.body, { width: 64, textAlign: "right", color: colors.text }]}>
-                  {c.carryYds} yds
+                  {formatYards(c.carryYds ?? 0, unit)}
                 </Text>
               </View>
             );

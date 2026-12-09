@@ -5,11 +5,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import ClubSheet from "@/components/ClubSheet";
 import { useBag } from "@/services/bag";
 import { clubById, MAX_CLUBS } from "@/services/clubs";
+import { useUnits } from "@/services/profile";
 import { useTheme } from "@/theme";
+import { formatYards, fromYards, unitName } from "@/utils/distance";
 
 export default function Bag() {
   const { colors, type, radius, screenPadding, space, shadow } = useTheme();
   const { clubs, loading, full } = useBag();
+  const unit = useUnits();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editClubId, setEditClubId] = useState<string | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
@@ -61,7 +64,7 @@ export default function Bag() {
                   onPress={() => openSheet(c.clubId)}
                   accessibilityRole="button"
                   accessibilityLabel={`${club.name}, ${
-                    c.carryYds ? `${c.carryYds} yards` : "no distance yet"
+                    c.carryYds ? `${fromYards(c.carryYds, unit)} ${unitName(unit)}` : "no distance yet"
                   }. Edit`}
                   style={({ pressed }) => ({
                     flexDirection: "row",
@@ -93,7 +96,7 @@ export default function Bag() {
                     />
                   </View>
                   <Text style={[type.body, { color: colors.muted, width: 64, textAlign: "right" }]}>
-                    {c.carryYds ? `${c.carryYds} yds` : "—"}
+                    {c.carryYds ? formatYards(c.carryYds, unit) : "—"}
                   </Text>
                 </Pressable>
               );

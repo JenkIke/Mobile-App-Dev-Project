@@ -1,4 +1,6 @@
-// distance.ts â€” straight-line distance between two GPS points (Haversine formula)
+// distance.ts — straight-line distance between two GPS points (Haversine formula), and golf
+// distances in the golfer's unit
+import type { DistanceUnit } from "@/types/profile";
 
 export type LatLng = { latitude: number; longitude: number };
 
@@ -59,17 +61,34 @@ export function formatDistance(meters: number): string {
   return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
 }
 
-/** Format a golf shot or hole distance. */
-export function formatGolfDistance(
-  meters: number,
-  units: "yards" | "metres" = "yards"
-): string {
-  if (units === "yards") {
-    return `${Math.round(meters / 0.9144)} yd`;
-  }
+// ---------- Yards or metres (Profile → Distance units) ----------
+// Golf distances are worked out and saved in yards. These turn them into the golfer's unit only
+// where they're shown or typed in. Whole numbers survive the round trip: 150 m is saved as
+// 164 yds and shown as 150 m again.
 
-  return `${Math.round(meters)} m`;
-}
+const METERS_PER_YARD = 0.9144;
+
+/** A distance in yards, in the golfer's unit (whole number) */
+export const fromYards = (yds: number, unit: DistanceUnit) =>
+  unit === "yards" ? yds : Math.round(yds * METERS_PER_YARD);
+
+/** A distance typed in the golfer's unit, in yards for saving (whole number) */
+export const toYards = (value: number, unit: DistanceUnit) =>
+  unit === "yards" ? value : Math.round(value / METERS_PER_YARD);
+
+/** "yds" or "m" */
+export const unitShort = (unit: DistanceUnit) => (unit === "yards" ? "yds" : "m");
+
+/** "yards" or "metres", for sentences and screen readers */
+export const unitName = (unit: DistanceUnit) => unit;
+
+/** "150 yds" or "137 m" */
+export const formatYards = (yds: number, unit: DistanceUnit) =>
+  `${fromYards(yds, unit).toLocaleString()} ${unitShort(unit)}`;
+
+/** A distance in metres (e.g. GPS accuracy) in the golfer's unit: "16 yds" or "15 m" */
+export const formatMetersAs = (meters: number, unit: DistanceUnit) =>
+  formatYards(Math.round(meters / METERS_PER_YARD), unit);
 
 /** true when the point is inside the polygon (ray casting; fine for small shapes like a green) */
 export function insidePolygon(point: LatLng, polygon: LatLng[]): boolean {

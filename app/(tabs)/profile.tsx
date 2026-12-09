@@ -803,7 +803,7 @@ export default function Profile() {
                   ]}
                 >
                   {isGuest
-                    ? "Guest rounds are kept only until the app closes. Sign in to back them up."
+                    ? "Guest rounds and clubs are lost when the app closes. Create an account to save them."
                     : "Your golf rounds are backed up to your account."}
                 </Text>
               </ProfileSection>
