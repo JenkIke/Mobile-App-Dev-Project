@@ -1,23 +1,32 @@
+// My Bag (mockup-10-my-bag.png). Each club with the carry the golfer entered and, once they have
+// marked shots with it, their GPS average (total distance, roll included) from recent rounds.
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ClubSheet from "@/components/ClubSheet";
 import { useBag } from "@/services/bag";
 import { clubById, MAX_CLUBS } from "@/services/clubs";
 import { useUnits } from "@/services/profile";
+import { useRounds } from "@/services/rounds";
 import { useTheme } from "@/theme";
+import { clubDistances } from "@/utils/clubStats";
 import { formatYards, fromYards, unitName } from "@/utils/distance";
 
 export default function Bag() {
   const { colors, type, radius, screenPadding, space, shadow } = useTheme();
   const { clubs, loading, full } = useBag();
   const unit = useUnits();
+  const { rounds } = useRounds();
+  const measured = useMemo(() => clubDistances(rounds), [rounds]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editClubId, setEditClubId] = useState<string | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
 
-  const longest = Math.max(0, ...clubs.map((c) => c.carryYds ?? 0));
+  // The bar shows the entered carry, or the GPS average when there's no carry
+  const barYds = (clubId: string, carryYds: number | null) =>
+    carryYds ?? measured[clubId]?.avgYds ?? 0;
+  const longest = Math.max(0, ...clubs.map((c) => barYds(c.clubId, c.carryYds)));
 
   function openSheet(clubId: string | null) {
     setEditClubId(clubId);
@@ -30,7 +39,9 @@ export default function Bag() {
       <ScrollView contentContainerStyle={{ padding: screenPadding, gap: space(2) }}>
         <View style={{ gap: space(0.5) }}>
           <Text style={[type.title, { color: colors.text }]}>My Bag</Text>
-          <Text style={[type.small, { color: colors.muted }]}>Average carry for each club</Text>
+          <Text style={[type.small, { color: colors.muted }]}>
+            Your carry for each club, and your GPS average from marked shots
+          </Text>
         </View>
 
         <View
@@ -57,14 +68,23 @@ export default function Bag() {
             clubs.map((c, i) => {
               const club = clubById(c.clubId);
               if (!club) return null;
-              const fill = c.carryYds && longest ? c.carryYds / longest : 0;
+              const gps = measured[c.clubId];
+              const bar = barYds(c.clubId, c.carryYds);
+              const fill = bar && longest ? bar / longest : 0;
+              const gpsText = gps
+                ? `GPS avg ${formatYards(gps.avgYds, unit)} · ${gps.shots} ${gps.shots === 1 ? "shot" : "shots"}`
+                : null;
               return (
                 <Pressable
                   key={c.clubId}
                   onPress={() => openSheet(c.clubId)}
                   accessibilityRole="button"
                   accessibilityLabel={`${club.name}, ${
-                    c.carryYds ? `${fromYards(c.carryYds, unit)} ${unitName(unit)}` : "no distance yet"
+                    c.carryYds ? `${fromYards(c.carryYds, unit)} ${unitName(unit)}` : "no carry entered"
+                  }${
+                    gps
+                      ? `, GPS average ${fromYards(gps.avgYds, unit)} ${unitName(unit)} from ${gps.shots} shots`
+                      : ""
                   }. Edit`}
                   style={({ pressed }) => ({
                     flexDirection: "row",
@@ -77,23 +97,29 @@ export default function Bag() {
                   })}
                 >
                   <Text style={[type.label, { color: colors.text, width: 72 }]}>{club.name}</Text>
-                  <View
-                    style={{
-                      flex: 1,
-                      height: 8,
-                      borderRadius: radius.pill,
-                      backgroundColor: colors.border,
-                      overflow: "hidden",
-                    }}
-                  >
+                  <View style={{ flex: 1, gap: space(0.5) }}>
                     <View
                       style={{
-                        width: `${fill * 100}%`,
-                        height: "100%",
+                        height: 8,
                         borderRadius: radius.pill,
-                        backgroundColor: colors.primaryLight,
+                        backgroundColor: colors.border,
+                        overflow: "hidden",
                       }}
-                    />
+                    >
+                      <View
+                        style={{
+                          width: `${fill * 100}%`,
+                          height: "100%",
+                          borderRadius: radius.pill,
+                          backgroundColor: colors.primaryLight,
+                        }}
+                      />
+                    </View>
+                    {gpsText && (
+                      <Text style={[type.caption, { color: colors.muted }]} numberOfLines={1}>
+                        {gpsText}
+                      </Text>
+                    )}
                   </View>
                   <Text style={[type.body, { color: colors.muted, width: 64, textAlign: "right" }]}>
                     {c.carryYds ? formatYards(c.carryYds, unit) : "—"}

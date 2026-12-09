@@ -2,7 +2,7 @@
 // rounds (averages, trends, caddie insights). Pure functions: no React, no storage.
 import type { DistanceUnit } from "@/types/profile";
 import type { HolesPlayed, HoleScore, Round } from "@/types/round";
-import { daysBetween, todayISO } from "./date";
+import { daysBetween, formatDayDate, todayISO } from "./date";
 import { formatYards, fromYards } from "./distance";
 
 // ---------- Holes ----------
@@ -196,6 +196,37 @@ export function formatNumber(value: number | null, decimals = 1): string {
   if (value === null) return "–";
   const factor = 10 ** decimals;
   return String(Math.round(value * factor) / factor);
+}
+
+// ---------- Sharing ----------
+
+/**
+ * The round as a short message for the phone's share sheet, e.g.
+ * "TeeMetric: 86 (+14) at Pine Ridge Golf Club, Sat, Nov 1, 18 holes.
+ *  Fairways 9/14 · Greens 7/18 · Putts 31 · Best hole: Birdie #12"
+ * Stats that weren't recorded are left out.
+ */
+export function shareText(round: Round): string {
+  const holes = round.holes;
+  const scored = scoredHoles(holes);
+  const thru = isComplete(round) || scored.length === 0 ? "" : ` (thru ${scored.length})`;
+  const headline =
+    `TeeMetric: ${totalStrokes(holes)} (${formatToPar(toPar(holes))})${thru} at ` +
+    `${round.courseName}, ${formatDayDate(round.playedOn)}, ${holesLabel(round.holesPlayed)}.`;
+  const fw = fairways(holes);
+  const gir = greens(holes);
+  const putts = totalPutts(holes);
+  const best = bestHole(holes);
+  const details = [
+    fw.of > 0 && `Fairways ${formatRatio(fw)}`,
+    gir.of > 0 && `Greens ${formatRatio(gir)}`,
+    putts !== null && `Putts ${putts}`,
+    best && `Best hole: ${best.name} #${best.hole.number}`,
+  ].filter(Boolean);
+  return details.length
+    ? `${headline}
+${details.join(" · ")}`
+    : headline;
 }
 
 // ---------- Caddie insights (rule-based, from the golfer's own rounds; no AI) ----------

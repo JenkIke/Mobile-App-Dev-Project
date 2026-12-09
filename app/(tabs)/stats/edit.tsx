@@ -479,6 +479,7 @@ function RoundForm({ existing }: { existing?: Round }) {
                     onPress={() => updateHole({ strokes: null, putts: null })}
                     accessibilityRole="button"
                     accessibilityLabel={`Clear score for hole ${current}`}
+                    hitSlop={8}
                     style={{ minHeight: 32, justifyContent: "center" }}
                   >
                     <Text style={[type.caption, { color: colors.skyText }]}>Clear</Text>

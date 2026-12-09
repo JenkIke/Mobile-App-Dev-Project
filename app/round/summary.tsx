@@ -1,10 +1,11 @@
 // Round Summary (mockup-09-round-summary.png). Shown after a round is saved.
 //   router.push({ pathname: "/round/summary", params: { id } })
-// Optional `done` param: where Done goes (default "/stats"). The in-round Scorecard should pass
-// done: "/" so Done returns Home and Back can't reopen the finished round (ARCHITECTURE.md §11).
+// Optional `done` param: where Done goes (default "/stats", used after Add Round). Hole View
+// passes done: "/play" when a round finishes; dismissTo clears the round screens so Back can't
+// reopen the finished round (ARCHITECTURE.md §11).
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, Share, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Button from "@/components/Button";
 import InsightCard from "@/components/InsightCard";
@@ -23,6 +24,7 @@ import {
   isComplete,
   roundInsight,
   scoredHoles,
+  shareText,
   toPar,
   totalPutts,
   totalStrokes,
@@ -125,6 +127,15 @@ export default function RoundSummary() {
           )}
 
           <View style={{ marginTop: "auto", paddingTop: space(3), gap: space(1.5) }}>
+            <Button
+              label="Share Round"
+              icon="share-social-outline"
+              variant="secondary"
+              onPress={() => {
+                // Closing the share sheet without sharing isn't an error worth showing
+                Share.share({ message: shareText(round) }).catch(() => {});
+              }}
+            />
             <Button label="Done" onPress={finish} />
           </View>
         </View>

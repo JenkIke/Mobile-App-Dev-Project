@@ -1,13 +1,14 @@
 // round.tsx — the round being played: which course, and the shots marked on each hole.
 // Kept in memory while playing; Finish round saves it with useRounds (services/rounds.tsx).
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import type { HoleScore, Round as SavedRound } from "@/types/round";
+import type { HolesPlayed, HoleScore, Round as SavedRound } from "@/types/round";
 import { todayISO } from "@/utils/date";
 import { pathYards, type LatLng } from "@/utils/distance";
 import {
   courseHoleData,
   courseLayout,
   isOnGreen,
+  playedLayout,
   TEST_COURSE_ID,
   type CourseLayout,
   type Hole,
@@ -20,6 +21,8 @@ export type Shot = LatLng & {
   time: number;
   /** The stroke from here went in (tapped "In the hole"); always the hole's last shot */
   holed?: boolean;
+  /** Club hit from here (a club id from services/clubs.ts), when the golfer has a bag */
+  clubId?: string;
 };
 
 /** true once the golfer tapped "In the hole" on this hole */
@@ -42,14 +45,21 @@ type Round = {
   course: CourseLayout | null;
   /** Shots per hole number, in the order they were marked */
   shots: Record<number, Shot[]>;
-  /** Returns false when the course has no hole data */
-  start: (placeId: string, layoutIndex?: number) => boolean;
+  /** Returns false when the course has no hole data. `holes` picks one nine of an 18-hole course. */
+  start: (placeId: string, layoutIndex?: number, holes?: HolesPlayed) => boolean;
   /** Starts a round on a course built in the app (the test course) */
   startCourse: (layout: CourseLayout) => void;
   /** Moves a hole's pin (and its green with it). Used on the test course. */
   movePin: (hole: number, pin: LatLng) => void;
   /** Holes the golfer picked up on (an X) instead of holing out */
   pickedUp: Record<number, boolean>;
+  /**
+   * Fairway hit off the tee, answered on a finished par 4 or 5 (there are no fairway outlines
+   * in the course data to work it out from). Missing = not answered.
+   */
+  fairways: Record<number, boolean>;
+  /** Records the fairway answer for a hole; null clears it */
+  setFairway: (hole: number, hit: boolean | null) => void;
   markShot: (hole: number, shot: Shot) => void;
   /** Takes back the last shot, or the X when the hole was picked up */
   undoShot: (hole: number) => void;
@@ -70,6 +80,7 @@ export function RoundProvider({ children }: { children: ReactNode }) {
   const [course, setCourse] = useState<CourseLayout | null>(null);
   const [shots, setShots] = useState<Record<number, Shot[]>>({});
   const [pickedUp, setPickedUp] = useState<Record<number, boolean>>({});
+  const [fairways, setFairways] = useState<Record<number, boolean>>({});
   const [simulated, setSimulated] = useState<LatLng | null>(null);
 
   const value = useMemo<Round>(
@@ -77,20 +88,23 @@ export function RoundProvider({ children }: { children: ReactNode }) {
       course,
       shots,
       pickedUp,
+      fairways,
       simulated,
       setSimulated,
-      start: (placeId, layoutIndex = 0) => {
+      start: (placeId, layoutIndex = 0, holes = "18") => {
         const layout = courseLayout(placeId, layoutIndex);
         if (!layout) return false;
-        setCourse(layout);
+        setCourse(playedLayout(layout, holes));
         setShots({});
         setPickedUp({});
+        setFairways({});
         return true;
       },
       startCourse: (layout) => {
         setCourse(layout);
         setShots({});
         setPickedUp({});
+        setFairways({});
       },
       movePin: (number, pin) =>
         setCourse((current) => {
@@ -124,14 +138,22 @@ export function RoundProvider({ children }: { children: ReactNode }) {
         setShots((current) => ({ ...current, [hole]: (current[hole] ?? []).slice(0, -1) }));
       },
       pickUp: (hole) => setPickedUp((current) => ({ ...current, [hole]: true })),
+      setFairway: (hole, hit) =>
+        setFairways((current) => {
+          const next = { ...current };
+          if (hit === null) delete next[hole];
+          else next[hole] = hit;
+          return next;
+        }),
       end: () => {
         setCourse(null);
         setShots({});
         setPickedUp({});
+        setFairways({});
         setSimulated(null);
       },
     }),
-    [course, shots, pickedUp, simulated],
+    [course, shots, pickedUp, fairways, simulated],
   );
 
   return <RoundContext.Provider value={value}>{children}</RoundContext.Provider>;
@@ -152,8 +174,8 @@ export const shotCount = (shots: Record<number, Shot[]>) =>
 /**
  * The round as a saved round for Stats. Every Mark Shot is one stroke, so a hole's score is the
  * number of shots marked on it; holes with none are left unscored. Putts and greens in
- * regulation are filled in for holes finished with "In the hole"; fairways aren't tracked yet, so
- * they can be added later with Edit Scores.
+ * regulation are filled in for holes finished with "In the hole". Fairways come from the golfer's
+ * Yes / No answer on par 4s and 5s (unanswered holes stay null and can be set with Edit Scores).
  *
  * Picked-up holes (an X) count as a double bogey, or one more than the shots marked if that's
  * higher, so the round still adds up; they're flagged so the scorecard can show the X.
@@ -162,6 +184,7 @@ export function toSavedRound(
   course: CourseLayout,
   shots: Record<number, Shot[]>,
   pickedUp: Record<number, boolean> = {},
+  fairways: Record<number, boolean> = {},
 ): SavedRound {
   const now = new Date().toISOString();
   const several = (courseHoleData(course.placeId)?.layouts.length ?? 0) > 1;
@@ -177,7 +200,7 @@ export function toSavedRound(
       strokes: x ? Math.max(marked + 1, (h.par ?? 4) + 2) : marked > 0 ? marked : null,
       ...(x && { pickedUp: true }),
       putts: stats?.putts ?? null,
-      fairwayHit: null,
+      fairwayHit: (h.par ?? 4) >= 4 ? (fairways[h.number] ?? null) : null,
       gir: stats?.gir ?? null,
       track: holeShots.length
         ? {
@@ -188,6 +211,7 @@ export function toSavedRound(
               ...point(s),
               putt: isOnGreen(s, h),
               holed: !!s.holed,
+              ...(s.clubId && { clubId: s.clubId }),
             })),
           }
         : undefined,
@@ -198,7 +222,8 @@ export function toSavedRound(
     courseName: several ? `${course.courseName} (${course.name})` : course.courseName,
     courseId: course.placeId === TEST_COURSE_ID ? null : course.placeId,
     playedOn: todayISO(),
-    holesPlayed: course.holes.length > 9 ? "18" : "front9",
+    holesPlayed:
+      course.holes.length > 9 ? "18" : course.holes[0]?.number >= 10 ? "back9" : "front9",
     tees: null,
     holes,
     createdAt: now,

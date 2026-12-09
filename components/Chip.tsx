@@ -31,6 +31,8 @@ export default function Chip({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected }}
+      // Drawn 40 high; the extra 4 above and below makes a 48 dp touch target
+      hitSlop={{ top: 4, bottom: 4 }}
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",

@@ -2,7 +2,7 @@
 // phone, a rule-based caddie insight, and the latest rounds with a link to Round History.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Button from "@/components/Button";
@@ -17,6 +17,7 @@ import { useUnits } from "@/services/profile";
 import { useRounds } from "@/services/rounds";
 import { useTheme } from "@/theme";
 import type { Round } from "@/types/round";
+import { CLUB_STATS_ROUNDS, clubDistances, MIN_MEASURED_SHOTS } from "@/utils/clubStats";
 import { formatShortDate } from "@/utils/date";
 import { formatYards, fromYards, unitName } from "@/utils/distance";
 import {
@@ -250,35 +251,54 @@ function PuttsTab({ summary }: { summary: StatsSummary }) {
   );
 }
 
-/** Average carry per club from My Bag. Will switch to measured shots once Mark Shot saves them. */
+/**
+ * How far each club in the bag goes: the GPS average from marked shots once a club has enough of
+ * them (MIN_MEASURED_SHOTS), otherwise the carry entered in My Bag.
+ */
 function ClubsTab() {
   const { colors, type, radius, space } = useTheme();
   const { clubs } = useBag();
+  const { rounds } = useRounds();
   const unit = useUnits();
-  const withCarry = clubs.filter((c) => c.carryYds);
-  const longest = Math.max(0, ...withCarry.map((c) => c.carryYds ?? 0));
+  const measured = useMemo(() => clubDistances(rounds), [rounds]);
+
+  const rows = clubs
+    .map((c) => {
+      const gps = measured[c.clubId];
+      if (gps && gps.shots >= MIN_MEASURED_SHOTS)
+        return { clubId: c.clubId, yds: gps.avgYds, source: `GPS, ${gps.shots} shots` };
+      if (c.carryYds) return { clubId: c.clubId, yds: c.carryYds, source: "My Bag" };
+      return null;
+    })
+    .filter((r): r is { clubId: string; yds: number; source: string } => r !== null);
+  const longest = Math.max(0, ...rows.map((r) => r.yds));
 
   return (
-    <ChartCard label="Longest carry" value={longest ? formatYards(longest, unit) : "–"}>
-      {withCarry.length === 0 ? (
+    <ChartCard label="Longest club" value={longest ? formatYards(longest, unit) : "–"}>
+      {rows.length === 0 ? (
         <>
-          <EmptyChart text="Add carry distances to the clubs in My Bag to compare them here." />
+          <EmptyChart text="Pick your club when you mark shots, or add carry distances in My Bag, to compare clubs here." />
           <Button label="Go to My Bag" variant="secondary" onPress={() => router.push("/bag")} />
         </>
       ) : (
         <View style={{ gap: space(1.5) }}>
-          {withCarry.map((c) => {
-            const name = clubById(c.clubId)?.name ?? c.clubId;
+          {rows.map((r) => {
+            const name = clubById(r.clubId)?.name ?? r.clubId;
             return (
               <View
-                key={c.clubId}
+                key={r.clubId}
                 accessible
-                accessibilityLabel={`${name}: ${fromYards(c.carryYds ?? 0, unit)} ${unitName(unit)}`}
+                accessibilityLabel={`${name}: ${fromYards(r.yds, unit)} ${unitName(unit)}, from ${r.source}`}
                 style={{ flexDirection: "row", alignItems: "center", gap: space(1.5) }}
               >
-                <Text style={[type.label, { width: 72, color: colors.text }]} numberOfLines={1}>
-                  {name}
-                </Text>
+                <View style={{ width: 88 }}>
+                  <Text style={[type.label, { color: colors.text }]} numberOfLines={1}>
+                    {name}
+                  </Text>
+                  <Text style={[type.micro, { color: colors.muted }]} numberOfLines={1}>
+                    {r.source}
+                  </Text>
+                </View>
                 <View
                   style={{
                     flex: 1,
@@ -289,7 +309,7 @@ function ClubsTab() {
                 >
                   <View
                     style={{
-                      width: `${((c.carryYds ?? 0) / longest) * 100}%`,
+                      width: `${(r.yds / longest) * 100}%`,
                       height: 8,
                       borderRadius: radius.pill,
                       backgroundColor: colors.primary,
@@ -297,13 +317,14 @@ function ClubsTab() {
                   />
                 </View>
                 <Text style={[type.body, { width: 64, textAlign: "right", color: colors.text }]}>
-                  {formatYards(c.carryYds ?? 0, unit)}
+                  {formatYards(r.yds, unit)}
                 </Text>
               </View>
             );
           })}
           <Text style={[type.caption, { color: colors.muted }]}>
-            From the carry distances in My Bag.
+            GPS averages come from your last {CLUB_STATS_ROUNDS} tracked rounds and include roll.
+            Clubs with fewer than {MIN_MEASURED_SHOTS} marked shots use the carry from My Bag.
           </Text>
         </View>
       )}

@@ -6,11 +6,13 @@ import Avatar from "@/components/Avatar";
 import Button from "@/components/Button";
 import RoundRow from "@/components/RoundRow";
 import Stat from "@/components/Stat";
+import { useNearestTrackedCourse } from "@/hooks/useNearestTrackedCourse";
 import { useRounds } from "@/services/rounds";
 import { useSession } from "@/services/session";
 import { useTheme } from "@/theme";
 import { useProfile } from "@/services/profile";
 import { formatShortDate } from "@/utils/date";
+import { formatDistance } from "@/utils/distance";
 import { formatNumber, roundDetail, summarizeRounds, totalStrokes } from "@/utils/scoring";
 
 const RECENT_COUNT = 3;
@@ -25,6 +27,7 @@ export default function Home() {
   const { colors, type, radius, screenPadding, space } = useTheme();
   const { user } = useSession();
   const { profile } = useProfile();
+  const nearest = useNearestTrackedCourse();
 
   const displayName =
     profile?.display_name ??
@@ -99,7 +102,9 @@ export default function Home() {
         >
           <Text style={[type.title, { color: colors.onPrimary }]}>Ready to play?</Text>
           <Text style={[type.body, { color: colors.onPrimary, opacity: 0.85 }]}>
-            Find a course near you and track every shot.
+            {nearest
+              ? `${nearest.name} is ${formatDistance(nearest.meters)} away`
+              : "Find a course near you and track every shot."}
           </Text>
           <Button
             label="Start Round"
