@@ -8,6 +8,7 @@ module.exports = defineConfig([
   // Must come last: turns off ESLint rules that would conflict with Prettier formatting.
   prettierConfig,
   {
-    ignores: ["dist/*", "supabase/functions/*"],
+    // .expo/ holds files Expo generates (route types), not our code.
+    ignores: ["dist/*", "supabase/functions/*", ".expo/*"],
   },
 ]);

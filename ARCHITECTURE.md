@@ -35,8 +35,9 @@
 | State management | React Context | Session, profile, bag, saved rounds and the active round each have a provider in `services/`. Revisit Zustand only if re-render issues appear |
 | Date handling | `utils/date.ts` | Local `YYYY-MM-DD` dates and labels; no date library needed |
 | Code quality | ESLint + Prettier | Consistent style, enforced in PR review |
+| Unit tests | `jest` with the `jest-expo` preset | Tests for the calculation helpers in `utils/` (scoring, distances and units, club averages and suggestions, dates, profile validation) in `/tests`; run with `npm test` |
 
-**Future scope (not installed):** `expo-sensors`, `expo-camera` and `expo-file-system` for swing tracking; `jest` and `@testing-library/react-native` for unit tests.
+**Future scope (not installed):** `expo-sensors`, `expo-camera` and `expo-file-system` for swing tracking; `@testing-library/react-native` for screen tests.
 
 ## 3. Target Devices
 - **Platform:** Android (the only required target)
@@ -49,13 +50,13 @@
 
 | Tab | Screens |
 |---|---|
-| **Home** | Greeting and handicap, Start Round, quick stats (average score, fairways, putts per round), recent rounds |
+| **Home** | Greeting and handicap, nearest tracked course (when location is already allowed), Start Round, quick stats (average score, fairways, putts per round), recent rounds |
 | **Play** | Select Course: nearby courses on a map and in a list, Favourites, Recent, filters, directions, Start round |
-| **Bag** | My Bag: clubs with carry distance and loft; add, edit and remove clubs |
+| **Bag** | My Bag: clubs with carry distance, loft and GPS average from marked shots; add, edit and remove clubs |
 | **Stats** | Score, putts and club-distance trends, caddie insight, latest rounds; pushes Round History, Round Details and Add / Edit Round |
 | **Profile** | Name, handicap, distance units, theme, data storage status, sign out or exit guest mode |
 
-**Round stack** (shown over the tabs, tab bar hidden): Round Setup → Hole View (one screen per hole) → Round Summary.
+**Round stack** (shown over the tabs, tab bar hidden): Round Setup (course, layout, and 18 / Front 9 / Back 9 on 18-hole courses) → Hole View (one screen per hole) → Round Summary (with Share Round).
 
 **Before sign-in:** Splash → Sign In or Create Account, or continue as a guest.
 
@@ -86,14 +87,16 @@ Rationale: golfers need quick access to the main areas, and during a round every
 |---|---|---|
 | `profiles` | id (auth user), display_name, handicap, preferred_units, avatar_url | ✅ Profile |
 | `rounds` | id, user_id, course_id, course_name, played_on, holes_played, tees, total_score, total_par, created_at, updated_at | ✅ Saved rounds |
-| `hole_scores` | round_id, hole_number, par, yards, strokes, putts, fairway_hit, gir, picked_up, track (marked shots and pin, JSON) | ✅ Saved rounds |
+| `hole_scores` | round_id, hole_number, par, yards, strokes, putts, fairway_hit, gir, picked_up, track (marked shots with the club used, and the pin, JSON) | ✅ Saved rounds |
 | `course_access` | google_place_id, name, access (public, semi_private, private, unknown) | ✅ Play tab labels (read by the Edge Function) |
 | `user_clubs` | user_id, club_id, carry_yds, loft | Created, not used yet: the bag is stored on the phone only |
 | `saved_courses` | user_id, google_place_id, kind (favourite or recent), name, address, latitude, longitude | Created, not used yet: favourites are stored on the phone only |
 
 **Relationships:** a user has one profile and many rounds; a round has many hole scores; each tracked hole keeps its marked shots in `track`. Clubs and saved courses belong to a user.
 
-**Future scope:** `swings` and `practice_sessions` tables for swing tracking, and a `club_id` on each marked shot so club averages can come from real shots.
+**Club averages from real shots:** each marked shot in `track` stores the club used (`clubId`), so no extra column is needed. A club's GPS average is the distance from each shot to the next one (or to the pin if it went in), over the last 10 tracked rounds, leaving out putts (`utils/clubStats.ts`). It is a total distance including roll, not carry.
+
+**Future scope:** `swings` and `practice_sessions` tables for swing tracking.
 
 **Distance units:** every golf distance (hole length, shot distance, club carry) is stored in yards. The app converts to the golfer's `preferred_units` (yards or metres, set on Profile) only where a distance is shown or typed in (`utils/distance.ts`, `useUnits()` in `services/profile.tsx`).
 
@@ -110,7 +113,7 @@ Rationale: golfers need quick access to the main areas, and during a round every
 
 **Built (rule-based, no LLM):**
 
-1. **Club suggestion** (Hole View): picks the shortest club in the golfer's bag that reaches the distance to the pin (or to the corner on a dogleg), using the carry distances from My Bag or typical distances for clubs without one. "Why this club?" explains the choice (`utils/clubSuggestion.ts`).
+1. **Club suggestion** (Hole View): picks the shortest club in the golfer's bag that reaches the distance to the pin (or to the corner on a dogleg). For each club it uses the carry typed in My Bag first, then the club's GPS average once it has 3 or more measured shots, then a typical distance. The suggested club is preselected when the golfer marks a shot, and they can tap another. "Why this club?" explains the choice (`utils/clubSuggestion.ts`).
 2. **Caddie insights** (Stats and Round Summary): one tip from the golfer's own rounds, such as frequent three-putts, the par type that costs the most strokes, or a low fairway rate (`utils/scoring.ts`).
 
 These work with no signal and need no API key.
@@ -135,7 +138,7 @@ These work with no signal and need no API key.
 /scripts        fetch-course-holes.mjs: builds the course hole data from OpenStreetMap
 /supabase       Database migrations and the nearby-courses Edge Function
 /design         Mockups, user flows and design exports (reference only, never imported)
-/tests          Unit tests (to be added)
+/tests          Unit tests for the helpers in /utils (Jest)
 ARCHITECTURE.md
 README.md
 SCOPE_CHANGES.md
@@ -161,7 +164,8 @@ SCOPE_CHANGES.md
 **Design source:** Screens, components and tokens are designed in Figma. Reference exports are kept in `/design`. The rules for changing a design are in the team charter under "Design workflow".
 
 **Theme and tokens:**
-- **Colour tokens** (`bg`, `surface`, `primary`, `accent`, `danger` and so on) are defined once in `theme/colors.ts` and read in components through `useTheme()`. Raw hex values are not used in components.
+- **Colour tokens** (`bg`, `surface`, `primary`, `accent`, `danger` and so on) are defined once in `theme/colors.ts` and read in components through `useTheme()`. Raw hex values are not used in components. Two changes from Figma for contrast (WCAG AA, 4.5:1 for small text): the light `warning` is `#BF360C` instead of `#E65100`, and the weak-GPS label on the dark map pill uses a lighter `onMapWarning` (`#FFB74D`) in both themes.
+- **Touch targets:** every button is at least 48 × 48 dp; controls drawn smaller (chips, text links, map buttons) get the rest from `hitSlop`.
 - **Light and dark:** Each token has a light and a dark value. The app follows the phone's colour scheme by default, and Profile → Appearance can force light or dark (saved on the phone). Switching theme changes token values, never token names.
 - **Type scale:** Named text styles in `theme/typography.ts`, from the Figma scale: `display` (34 Bold), `title` (28 Bold), `heading` (18 Semi Bold), `body` and `caption`, plus `score`, `sectionTitle`, `subtitle`, `label`, `small`, `micro`, `badge` and `overline` added during the build.
 - **Spacing and radii:** Spacing follows an 8 pt grid (`space(n)`), screens use 24 pt padding, and corner radii use the 12 / 14 / 16 / 24 scale (`theme/spacing.ts`).
@@ -177,7 +181,7 @@ SCOPE_CHANGES.md
 | `ClubOption`, `ClubRow` | `ClubSheet` (choose and edit clubs) and the rows in My Bag |
 | `Conditions` | Not built (needs a weather source; future scope with Caddie Advice) |
 
-Components added during the build: `ConfirmDialog`, `CourseFilterSheet`, `CourseLegend`, `CourseMap`, `CourseOverviewMap`, `HoleMap`, `ShotMap`, `InsightCard`, `LineChart`, `Logo`, `ProfileSection`, `ScoreGrid`.
+Components added during the build: `ClubPicker`, `ConfirmDialog`, `CourseFilterSheet`, `CourseLegend`, `CourseMap`, `CourseOverviewMap`, `GreenDistances`, `HoleComplete`, `HoleMap`, `ShotMap`, `InsightCard`, `LineChart`, `Logo`, `ProfileSection`, `ScoreGrid`. `ClubPicker`, `GreenDistances` and `HoleComplete` are parts of Hole View, moved out of the screen file so each part can be read on its own.
 
 Figma variants become props, for example `<Button variant="primary | secondary | accent">`. Screens are built from these components rather than new styled views.
 
@@ -226,3 +230,5 @@ app/
 | 2026-11-10 | Reconciled with team charter. Design updates now included. | Isaac Jenkins |
 | 2026-12-08 | Phase 3 scope changes. **Units:** the yards / metres setting now applies to every golf distance (stored in yards, converted for display and input). **Guests:** rounds and bag are memory-only and lost when the app closes, rather than saved locally as planned in §7; Profile now says so. **Course data:** round tracking is limited to the courses bundled from OpenStreetMap (6 in Calgary), marked on the Play tab. **Auth:** password reset and Google / Outlook sign-in moved to future scope; their buttons remain as placeholders. | Isaac Jenkins |
 | 2026-12-08 | Rewrote the document to describe the app as built. **Backend:** Firebase replaced by Supabase (Auth, Postgres with row-level security, Edge Functions) in §2, §6, §7, §8, §10. **Storage:** `expo-sqlite` replaced by AsyncStorage on the phone with upload to Supabase (§6); session kept by `supabase-js` instead of `expo-secure-store` (§7). **Styling:** NativeWind replaced by theme tokens through `useTheme()`; components in `/components` (§11). **Charts:** custom `LineChart` instead of `react-native-gifted-charts`; `date-fns` not used (§2). **Navigation:** tabs are Home, Play, Bag, Stats, Profile; History and Details in the Stats stack; Mark Shot and Caddie Advice part of Hole View; no separate Scorecard screen during a round (§4, §11). **AI:** rule-based club suggestions and insights built; LLM moved to future scope (§8). **Swing tracking:** moved to future scope (§2, §5, §6). Reasons in SCOPE_CHANGES.md. | Isaac Jenkins |
+| 2026-12-08 | Phase 3 features. **Clubs:** each marked shot stores the club used in `track`; GPS club averages shown in My Bag and Stats and used by the club suggestion (§4, §6, §8). **Rounds:** Round Setup offers 18 / Front 9 / Back 9; fairway hit asked on par 4s and 5s during a tracked round; Round Summary has Share Round. **Home:** shows the nearest tracked course (§4). | Isaac Jenkins |
+| 2026-12-08 | Code quality and design pass. **Tests:** Jest with `jest-expo`, unit tests for the `utils/` helpers in `/tests` (§2, §9). **Theme:** darker light-mode `warning` and a new `onMapWarning` token for contrast; 48 dp touch targets (§11). **Components:** `ClubPicker`, `GreenDistances` and `HoleComplete` moved out of Hole View (§11). | Isaac Jenkins |

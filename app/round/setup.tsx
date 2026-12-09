@@ -1,7 +1,8 @@
 // Round Setup (mockup-05-round-setup.png). Shows the chosen course's holes, par and length, and
 // Tee Off starts the round on hole 1. Places with more than one course (e.g. McCall Lake's 18 and
-// par 3) get a chip for each. courseId "test" builds a short test course where you are standing,
-// for trying hole tracking away from a golf course. Choosing tees and players comes later.
+// par 3) get a chip for each, and 18-hole courses can be played as 18, the front 9 or the back 9.
+// courseId "test" builds a short test course where you are standing, for trying hole tracking
+// away from a golf course. Tees and players aren't chosen (see SCOPE_CHANGES.md).
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -14,13 +15,18 @@ import { useLiveLocation } from "@/hooks/useLiveLocation";
 import {
   courseHoleData,
   MAP_ATTRIBUTION,
+  playedLayout,
   TEST_COURSE_ID,
   testCourse,
 } from "@/services/courseHoles";
 import { useUnits } from "@/services/profile";
 import { useRound } from "@/services/round";
 import { useTheme } from "@/theme";
+import type { HolesPlayed } from "@/types/round";
 import { formatYards, pathYards } from "@/utils/distance";
+import { holesLabel } from "@/utils/scoring";
+
+const HOLE_CHOICES: HolesPlayed[] = ["18", "front9", "back9"];
 
 type Params = {
   courseId: string;
@@ -40,16 +46,21 @@ export default function RoundSetup() {
   const isTest = courseId === TEST_COURSE_ID;
   const holeData = courseHoleData(courseId);
   const [layoutIndex, setLayoutIndex] = useState(0);
-  const layout = isTest
+  const [holesChoice, setHolesChoice] = useState<HolesPlayed>("18");
+  const fullLayout = isTest
     ? live.position && testCourse(live.position)
     : (holeData?.layouts[layoutIndex] ?? null);
+  // Only 18-hole courses can be split into nines
+  const canPickNine = !isTest && fullLayout?.holes.length === 18;
+  const holesPlayed: HolesPlayed = canPickNine ? holesChoice : "18";
+  const layout = fullLayout && playedLayout(fullLayout, holesPlayed);
   const par = layout?.holes.reduce((sum, h) => sum + (h.par ?? 0), 0) ?? 0;
   const yards = layout?.holes.reduce((sum, h) => sum + pathYards(h.path), 0) ?? 0;
 
   function teeOff() {
     if (!layout) return;
     if (isTest) startCourse(layout);
-    else if (!start(layout.placeId, layoutIndex)) return;
+    else if (!start(layout.placeId, layoutIndex, holesPlayed)) return;
     const first = layout.holes[0].number;
     // Replace setup, so back from the first hole doesn't return here
     router.replace({ pathname: "/round/hole/[number]", params: { number: String(first) } });
@@ -141,6 +152,22 @@ export default function RoundSetup() {
           </View>
         )}
 
+        {canPickNine && (
+          <View style={{ gap: space(1) }}>
+            <Text style={[type.overline, { color: colors.muted }]}>Holes</Text>
+            <View style={{ flexDirection: "row", gap: space(1) }}>
+              {HOLE_CHOICES.map((choice) => (
+                <Chip
+                  key={choice}
+                  label={holesLabel(choice)}
+                  selected={choice === holesChoice}
+                  onPress={() => setHolesChoice(choice)}
+                />
+              ))}
+            </View>
+          </View>
+        )}
+
         <View
           style={{
             flexDirection: "row",
@@ -167,7 +194,8 @@ export default function RoundSetup() {
         {/* Every hole on the course, so the golfer can see the layout before teeing off */}
         {layout && (
           <View style={{ flex: 1, minHeight: 180, marginTop: -space(1) }}>
-            <CourseOverviewMap layout={layout} />
+            {/* Keyed on the nine so the map refits when switching between front and back */}
+            <CourseOverviewMap key={holesPlayed} layout={layout} />
           </View>
         )}
 

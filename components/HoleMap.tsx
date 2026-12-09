@@ -397,6 +397,7 @@ function MapButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled, selected: active }}
+      hitSlop={4}
       style={({ pressed }) => ({
         width: 44,
         height: 44,

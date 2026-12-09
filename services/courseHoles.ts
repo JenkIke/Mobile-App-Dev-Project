@@ -2,7 +2,9 @@
 // The data comes from OpenStreetMap and is bundled with the app (assets/courses/course-holes.json)
 // so it works on the course with no signal. To add courses, see scripts/fetch-course-holes.mjs.
 import data from "@/assets/courses/course-holes.json";
+import type { HolesPlayed } from "@/types/round";
 import { distanceMeters, insidePolygon, offset, type LatLng } from "@/utils/distance";
+import { HOLE_RANGE } from "@/utils/scoring";
 
 type RawHole = {
   number: number;
@@ -90,6 +92,37 @@ export const courseHoleData = (placeId: string): CourseHoleData | null =>
 
 export const courseLayout = (placeId: string, layoutIndex = 0): CourseLayout | null =>
   courses.get(placeId)?.layouts[layoutIndex] ?? null;
+
+/** The middle of a course: the average of every tee and pin on its first layout */
+function courseCentre(course: CourseHoleData): LatLng {
+  const points = course.layouts[0].holes.flatMap((h) => [h.tee, h.pin]);
+  return {
+    latitude: points.reduce((sum, p) => sum + p.latitude, 0) / points.length,
+    longitude: points.reduce((sum, p) => sum + p.longitude, 0) / points.length,
+  };
+}
+
+/** The closest course a round can be tracked on, within `maxMeters` of `from` (Home uses it) */
+export function nearestTrackedCourse(
+  from: LatLng,
+  maxMeters: number,
+): { placeId: string; name: string; meters: number } | null {
+  let nearest: { placeId: string; name: string; meters: number } | null = null;
+  for (const course of courses.values()) {
+    const meters = distanceMeters(from, courseCentre(course));
+    if (meters <= maxMeters && (!nearest || meters < nearest.meters)) {
+      nearest = { placeId: course.placeId, name: course.name, meters };
+    }
+  }
+  return nearest;
+}
+
+/** The layout cut down to the holes being played: all of them, or one nine of an 18-hole course */
+export function playedLayout(layout: CourseLayout, holesPlayed: HolesPlayed): CourseLayout {
+  if (holesPlayed === "18" || layout.holes.length !== 18) return layout;
+  const [first, last] = HOLE_RANGE[holesPlayed];
+  return { ...layout, holes: layout.holes.filter((h) => h.number >= first && h.number <= last) };
+}
 
 /** Without a mapped green, this close to the pin counts as on the green */
 const NEAR_PIN_M = 10;

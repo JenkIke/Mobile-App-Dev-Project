@@ -99,6 +99,7 @@ export default function SignIn() {
           <Pressable
             onPress={() => notYet("Reset password")}
             accessibilityRole="link"
+            hitSlop={{ top: 8, bottom: 8 }}
             style={{ alignSelf: "flex-end", minHeight: 32, justifyContent: "center" }}
           >
             <Text style={[type.body, { color: colors.skyText }]}>Forgot password?</Text>

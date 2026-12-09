@@ -1,8 +1,10 @@
 // clubSuggestion.ts — which club to hit for a distance to the pin. Uses the carry distances the
-// golfer entered in My Bag; clubs without one fall back to typical amateur carry distances.
+// golfer entered in My Bag, then their GPS averages from marked shots (utils/clubStats.ts), then
+// typical amateur carry distances.
 import type { BagClub } from "@/services/bag";
 import { clubById } from "@/services/clubs";
 import type { DistanceUnit } from "@/types/profile";
+import { MIN_MEASURED_SHOTS, type ClubDistance } from "@/utils/clubStats";
 import { formatYards } from "@/utils/distance";
 
 /** Typical amateur carry distances in yards, for clubs without one in My Bag */
@@ -49,38 +51,72 @@ const DEFAULT_BAG = ["driver", "3w", "5h", "5i", "6i", "7i", "8i", "9i", "pw", "
 /** Inside this distance the ball is on or next to the green */
 const PUTT_YDS = 15;
 
+/** Where the distance used for a club came from */
+export type CarrySource =
+  | "bag" // the carry the golfer entered in My Bag
+  | "gps" // their average from shots marked with GPS (MIN_MEASURED_SHOTS or more)
+  | "typical"; // a typical amateur distance
+
 export type ClubSuggestion = {
+  /** Club id from services/clubs.ts, e.g. "7i" */
+  clubId: string;
   /** Full name, e.g. "Sand Wedge" */
   name: string;
-  /** Carry used for the choice, in yards; null for the putter */
+  /** Distance used for the choice, in yards; null for the putter */
   carryYds: number | null;
-  /** true when the carry came from the golfer's own bag */
-  fromBag: boolean;
+  source: CarrySource;
+  /** Shots behind a GPS average (0 otherwise) */
+  shots: number;
 };
 
-export function suggestClub(distanceYds: number, bag: BagClub[]): ClubSuggestion {
+/**
+ * The club to hit for a distance. Each club's distance comes from, in order: the carry the
+ * golfer typed in My Bag (true carry, and a deliberate choice), their GPS average once it has
+ * enough shots, then a typical amateur distance.
+ */
+export function suggestClub(
+  distanceYds: number,
+  bag: BagClub[],
+  measured: Record<string, ClubDistance> = {},
+): ClubSuggestion {
   const clubs = bag.length > 0 ? bag : DEFAULT_BAG.map((clubId) => ({ clubId, carryYds: null }));
+  const putterPick = (inBag: boolean): ClubSuggestion => ({
+    clubId: "putter",
+    name: "Putter",
+    carryYds: null,
+    source: inBag ? "bag" : "typical",
+    shots: 0,
+  });
 
   if (distanceYds <= PUTT_YDS) {
     const putter = clubs.find((c) => c.clubId === "putter");
-    if (putter || bag.length === 0) return { name: "Putter", carryYds: null, fromBag: !!putter };
+    if (putter || bag.length === 0) return putterPick(!!putter);
   }
 
   const options = clubs
     .filter((c) => c.clubId !== "putter")
-    .map((c) => ({
-      name: FULL_NAME[c.clubId] ?? clubById(c.clubId)?.name ?? c.clubId,
-      carry: c.carryYds ?? TYPICAL_CARRY[c.clubId],
-      fromBag: c.carryYds != null,
-    }))
-    .filter((c): c is { name: string; carry: number; fromBag: boolean } => c.carry != null)
-    .sort((a, b) => a.carry - b.carry);
+    .map((c): Omit<ClubSuggestion, "carryYds"> & { carryYds: number | undefined } => {
+      const gps = measured[c.clubId];
+      const name = FULL_NAME[c.clubId] ?? clubById(c.clubId)?.name ?? c.clubId;
+      if (c.carryYds != null)
+        return { clubId: c.clubId, name, carryYds: c.carryYds, source: "bag", shots: 0 };
+      if (gps && gps.shots >= MIN_MEASURED_SHOTS)
+        return { clubId: c.clubId, name, carryYds: gps.avgYds, source: "gps", shots: gps.shots };
+      return {
+        clubId: c.clubId,
+        name,
+        carryYds: TYPICAL_CARRY[c.clubId],
+        source: "typical",
+        shots: 0,
+      };
+    })
+    .filter((c): c is ClubSuggestion & { carryYds: number } => c.carryYds != null)
+    .sort((a, b) => a.carryYds - b.carryYds);
 
-  if (options.length === 0) return { name: "Putter", carryYds: null, fromBag: false };
+  if (options.length === 0) return putterPick(false);
 
   // The shortest club that still reaches; if nothing reaches, the longest club
-  const pick = options.find((c) => c.carry >= distanceYds) ?? options[options.length - 1];
-  return { name: pick.name, carryYds: pick.carry, fromBag: pick.fromBag };
+  return options.find((c) => c.carryYds >= distanceYds) ?? options[options.length - 1];
 }
 
 /** Over this many yards less than a full swing, the caddie says to swing softer */
@@ -96,9 +132,12 @@ export function explainSuggestion(
   if (s.carryYds == null) {
     return `You're ${d(distanceYds)} from the pin, close enough to putt. If you're just off the green, a chip works too.`;
   }
-  const carry = s.fromBag
-    ? `Your ${s.name} carries ${d(s.carryYds)} (from My Bag)`
-    : `A typical ${s.name} carries ${d(s.carryYds)}`;
+  const carry =
+    s.source === "bag"
+      ? `Your ${s.name} carries ${d(s.carryYds)} (from My Bag)`
+      : s.source === "gps"
+        ? `Your ${s.name} averages ${d(s.carryYds)} over ${s.shots} shots you marked`
+        : `A typical ${s.name} carries ${d(s.carryYds)}`;
   const why =
     s.carryYds >= distanceYds
       ? `, the shortest club that reaches ${d(distanceYds)}.`
@@ -107,6 +146,9 @@ export function explainSuggestion(
     s.carryYds - distanceYds > SOFT_SWING_YDS
       ? ` That's ${d(s.carryYds - distanceYds)} more than you need, so take a shorter, softer swing.`
       : "";
-  const tip = s.fromBag ? "" : " Add your own carry distances in My Bag for better picks.";
+  const tip =
+    s.source === "typical"
+      ? " Add your carry distances in My Bag, or pick your club when you mark shots, for better picks."
+      : "";
   return carry + why + soft + tip;
 }

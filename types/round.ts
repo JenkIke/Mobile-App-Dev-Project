@@ -36,6 +36,8 @@ export type HoleTrack = {
     putt: boolean;
     /** This one went in */
     holed: boolean;
+    /** Club hit from here (a club id from services/clubs.ts); missing on older rounds */
+    clubId?: string;
   })[];
 };
 

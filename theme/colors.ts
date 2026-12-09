@@ -18,7 +18,7 @@ export const lightColors = {
   skyTint: "#E4F4FD", // info chips, tip boxes
   danger: "#D32F2F", // errors, delete
   success: "#2E7D32", // saved confirmations, scores under par
-  warning: "#E65100", // weak GPS signal, unscored holes
+  warning: "#BF360C", // offline notes, unscored holes (darker than Figma's #E65100 for 4.5:1 contrast on white)
   heroBg: "#0F2E14", // Splash + Hole View background (dark green)
   onHero: "#FFFFFF", // main text on heroBg
   onHeroMuted: "#C8E6C9", // secondary text on heroBg
@@ -27,6 +27,7 @@ export const lightColors = {
   scrim: "rgba(0,0,0,0.4)", // dimmed backdrop behind sheets and dialogs
   overlay: "rgba(0,0,0,0.6)", // dark pills and buttons floating on a map
   onMap: "#FFFFFF", // text, icons, outlines and lines drawn on maps / overlay
+  onMapWarning: "#FFB74D", // weak GPS on the dark map pill (readable on overlay in both themes)
 };
 
 /** Every colour token. Dark mode must define the same names, or TypeScript shows an error. */
@@ -60,6 +61,7 @@ export const darkColors: ColorTokens = {
   scrim: "rgba(0,0,0,0.6)",
   overlay: "rgba(0,0,0,0.6)",
   onMap: "#FFFFFF",
+  onMapWarning: "#FFB74D",
 };
 
 /** "#RRGGBB" + opacity (0-1) -> "rgba(r,g,b,a)", e.g. withAlpha(course.green, 0.35) */

@@ -1,7 +1,8 @@
 // Hole View (mockup-06-hole-view.png). Satellite map of the hole with live GPS. The golfer taps
 // Mark Shot where their ball is: the app draws the line to the pin, shows the distance left and
-// suggests a club from their bag (tap it to see why). Each new mark also shows how far the last
-// shot went. On a dogleg the distances follow the hole: straight to the corner, then on to the pin.
+// suggests a club from their bag (tap it to see why). The club chips under it say which club is
+// being hit (the suggestion is picked to start with); Mark Shot saves it with the shot, which
+// feeds the GPS club averages. Each new mark also shows how far the last shot went. On a dogleg the distances follow the hole: straight to the corner, then on to the pin.
 // On the green, "In the hole" records the last stroke and finishes the hole. A hole has to be
 // holed (or picked up for an X) before moving on to the next one.
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -9,30 +10,31 @@ import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import Animated, { SlideInLeft, SlideOutLeft } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Button from "@/components/Button";
+import ClubPicker from "@/components/ClubPicker";
 import ConfirmDialog, { type DialogSpec } from "@/components/ConfirmDialog";
+import GreenDistances from "@/components/GreenDistances";
+import HoleComplete from "@/components/HoleComplete";
 import HoleMap, { type SimulateMode } from "@/components/HoleMap";
 import { useLiveLocation } from "@/hooks/useLiveLocation";
 import { useBag } from "@/services/bag";
 import { useUnits } from "@/services/profile";
+import { clubById } from "@/services/clubs";
 import { isOnGreen, MAP_ATTRIBUTION, routeToPin, TEST_COURSE_ID } from "@/services/courseHoles";
 import { holeStats, isHoled, shotCount, toSavedRound, useRound } from "@/services/round";
 import { useRounds } from "@/services/rounds";
 import { useTheme, withAlpha } from "@/theme";
+import { clubDistances } from "@/utils/clubStats";
 import { explainSuggestion, suggestClub } from "@/utils/clubSuggestion";
 import {
   distanceMeters,
   formatMetersAs,
   formatYards,
-  fromYards,
   pathYards,
-  unitName,
   yardsBetween,
   type LatLng,
 } from "@/utils/distance";
-import { formatToPar, scoreName } from "@/utils/scoring";
 
 /** Farther than this from the pin, the golfer isn't on this hole yet */
 const ON_HOLE_M = 1000;
@@ -40,12 +42,14 @@ const ON_HOLE_M = 1000;
 const WEAK_GPS_M = 15;
 
 export default function HoleView() {
-  const { colors, type, radius, screenPadding, space, shadow } = useTheme();
+  const { colors, type, radius, screenPadding, space } = useTheme();
   const { number } = useLocalSearchParams<{ number: string }>();
   const {
     course,
     shots,
     pickedUp,
+    fairways,
+    setFairway,
     simulated,
     setSimulated,
     markShot,
@@ -54,7 +58,7 @@ export default function HoleView() {
     movePin,
     end,
   } = useRound();
-  const { saveRound } = useRounds();
+  const { rounds, saveRound } = useRounds();
   const [saving, setSaving] = useState(false);
   const [showWhy, setShowWhy] = useState(false);
   const [showGreen, setShowGreen] = useState(false);
@@ -63,6 +67,10 @@ export default function HoleView() {
   const insets = useSafeAreaInsets();
   const { clubs } = useBag();
   const unit = useUnits();
+  // How far the golfer really hits each club, from earlier rounds' marked shots
+  const measured = useMemo(() => clubDistances(rounds), [rounds]);
+  /** The club chip the golfer tapped for the next shot; null = go with the caddie's suggestion */
+  const [clubPick, setClubPick] = useState<string | null>(null);
   const gps = useLiveLocation();
   // Testing: with Simulate on, "you" are wherever you last tapped the map, not where the GPS says
   const live = simulated ? { position: simulated, accuracy: 3, denied: false } : gps;
@@ -118,7 +126,17 @@ export default function HoleView() {
       : null;
   // The club for the next straight shot: to the corner on a dogleg, else to the pin
   const shotYds = dogleg ? dogleg.toBend : toPin;
-  const suggestion = shotYds != null ? suggestClub(shotYds, clubs) : null;
+  const suggestion = shotYds != null ? suggestClub(shotYds, clubs, measured) : null;
+  const inBag = (clubId: string | undefined) => !!clubId && clubs.some((c) => c.clubId === clubId);
+
+  // The club saved with the next marked shot: on the green the putter, otherwise the chip the
+  // golfer tapped, else the caddie's suggestion. Only clubs in their bag are recorded.
+  const onGreenNow = !!hole && !!live.position && isOnGreen(live.position, hole);
+  const shotClub = onGreenNow
+    ? inBag("putter")
+      ? "putter"
+      : undefined
+    : (clubPick ?? (inBag(suggestion?.clubId) ? suggestion?.clubId : undefined));
 
   function goToHole(n: number) {
     router.replace({ pathname: "/round/hole/[number]", params: { number: String(n) } });
@@ -132,7 +150,7 @@ export default function HoleView() {
   /** Saves the round (one stroke per marked shot) and shows the Round Summary */
   async function saveAndFinish() {
     if (!course) return;
-    const round = toSavedRound(course, shots, pickedUp);
+    const round = toSavedRound(course, shots, pickedUp, fairways);
     setSaving(true);
     try {
       await saveRound(round);
@@ -189,7 +207,10 @@ export default function HoleView() {
       ...live.position,
       accuracy: live.accuracy,
       time: Date.now(),
+      ...(shotClub && { clubId: shotClub }),
     });
+    // The next shot starts from the caddie's new suggestion again
+    setClubPick(null);
   }
 
   /**
@@ -233,6 +254,7 @@ export default function HoleView() {
       accuracy: live.accuracy,
       time: Date.now(),
       holed: true,
+      ...(inBag("putter") && { clubId: "putter" }),
     });
   }
 
@@ -276,6 +298,8 @@ export default function HoleView() {
     holeShots.length >= 2
       ? yardsBetween(holeShots[holeShots.length - 2], holeShots[holeShots.length - 1])
       : null;
+  const lastShotClubId = holeShots.length >= 2 ? holeShots[holeShots.length - 2].clubId : undefined;
+  const lastShotClub = lastShotClubId ? clubById(lastShotClubId)?.name : undefined;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.heroBg }}>
@@ -353,83 +377,15 @@ export default function HoleView() {
         {/* Yards to the back edge, middle (the pin) and front edge of the green, in a tab that
             slides out from the left edge. While it's open, the front and back points show on the
             map. */}
-        {greenDistances &&
-          (showGreen ? (
-            <Animated.View
-              key="green-open"
-              entering={SlideInLeft.duration(200)}
-              exiting={SlideOutLeft.duration(160)}
-              style={[{ position: "absolute", top: space(2), left: 0 }, shadow]}
-            >
-              <Pressable
-                onPress={() => setShowGreen(false)}
-                accessibilityRole="button"
-                accessibilityLabel={`To the green in ${unitName(unit)}: front ${greenDistances.front == null ? "unknown" : fromYards(greenDistances.front, unit)}, centre ${fromYards(greenDistances.center, unit)}, back ${greenDistances.back == null ? "unknown" : fromYards(greenDistances.back, unit)}`}
-                accessibilityHint="Hides the green distances"
-                accessibilityState={{ expanded: true }}
-                style={({ pressed }) => ({
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: space(1.5),
-                  paddingVertical: space(1.5),
-                  paddingLeft: space(2),
-                  paddingRight: space(1),
-                  borderTopRightRadius: radius.lg,
-                  borderBottomRightRadius: radius.lg,
-                  backgroundColor: colors.surface,
-                  opacity: pressed ? 0.85 : 1,
-                })}
-              >
-                <View style={{ gap: space(1) }}>
-                  <Text style={[type.overline, { color: colors.primary }]}>To green</Text>
-                  {(
-                    [
-                      ["Back", greenDistances.back, colors.text],
-                      ["Center", greenDistances.center, colors.sky],
-                      ["Front", greenDistances.front, colors.text],
-                    ] as const
-                  ).map(([labelText, yds, color]) =>
-                    yds == null ? null : (
-                      <View key={labelText}>
-                        <Text style={[type.caption, { color: colors.muted }]}>{labelText}</Text>
-                        <Text style={[type.title, { color, lineHeight: 30 }]}>
-                          {fromYards(yds, unit)}
-                        </Text>
-                      </View>
-                    ),
-                  )}
-                </View>
-                <Ionicons name="chevron-back" size={20} color={colors.muted} />
-              </Pressable>
-            </Animated.View>
-          ) : (
-            <Animated.View
-              key="green-closed"
-              entering={SlideInLeft.duration(160)}
-              style={{ position: "absolute", top: space(2), left: 0 }}
-            >
-              <Pressable
-                onPress={() => setShowGreen(true)}
-                accessibilityRole="button"
-                accessibilityLabel="Show distances to the green"
-                accessibilityState={{ expanded: false }}
-                hitSlop={8}
-                style={({ pressed }) => ({
-                  alignItems: "center",
-                  gap: space(0.25),
-                  paddingVertical: space(1.5),
-                  paddingHorizontal: space(1),
-                  borderTopRightRadius: radius.lg,
-                  borderBottomRightRadius: radius.lg,
-                  backgroundColor: colors.overlay,
-                  opacity: pressed ? 0.7 : 1,
-                })}
-              >
-                <Ionicons name="flag-outline" size={16} color={colors.onMap} />
-                <Ionicons name="chevron-forward" size={20} color={colors.onMap} />
-              </Pressable>
-            </Animated.View>
-          ))}
+        {greenDistances && (
+          <GreenDistances
+            front={greenDistances.front}
+            center={greenDistances.center}
+            back={greenDistances.back}
+            open={showGreen}
+            onOpenChange={setShowGreen}
+          />
+        )}
 
         {/* GPS state */}
         <View
@@ -449,9 +405,9 @@ export default function HoleView() {
           <Ionicons
             name={live.position ? "locate" : "locate-outline"}
             size={14}
-            color={weakGps || !live.position ? colors.warning : colors.onMap}
+            color={weakGps || !live.position ? colors.onMapWarning : colors.onMap}
           />
-          <Text style={[type.caption, { color: weakGps ? colors.warning : colors.onMap }]}>
+          <Text style={[type.caption, { color: weakGps ? colors.onMapWarning : colors.onMap }]}>
             {tapMode === "me"
               ? "Tap the map to move you"
               : tapMode === "flag"
@@ -514,38 +470,13 @@ export default function HoleView() {
             </Text>
           </>
         ) : holed ? (
-          <>
-            <Text style={[type.overline, { color: colors.primary }]}>Hole complete</Text>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space(1.5) }}>
-              <Text style={[type.display, { flex: 1, color: colors.text }]} numberOfLines={1}>
-                Holed in {holeShots.length}
-              </Text>
-              {hole.par != null && (
-                <View
-                  style={{
-                    paddingHorizontal: space(2),
-                    paddingVertical: space(1),
-                    borderRadius: radius.pill,
-                    backgroundColor: colors.tint,
-                  }}
-                >
-                  <Text style={[type.label, { color: colors.primary }]}>
-                    {scoreName(holeShots.length, hole.par)} (
-                    {formatToPar(holeShots.length - hole.par)})
-                  </Text>
-                </View>
-              )}
-            </View>
-            <Text style={[type.body, { color: colors.muted }]}>
-              {[
-                stats && `${stats.putts} ${stats.putts === 1 ? "putt" : "putts"}`,
-                stats && (stats.gir ? "green in regulation" : "missed the green in regulation"),
-                "Undo if that's wrong",
-              ]
-                .filter(Boolean)
-                .join("  •  ")}
-            </Text>
-          </>
+          <HoleComplete
+            strokes={holeShots.length}
+            par={hole.par}
+            stats={stats}
+            fairwayHit={fairways[hole.number]}
+            onFairway={(hit) => setFairway(hole.number, hit)}
+          />
         ) : (
           <>
             <Text style={[type.overline, { color: colors.primary }]}>Caddie suggests</Text>
@@ -626,6 +557,10 @@ export default function HoleView() {
                 ))}
               </View>
             )}
+            {/* Which club is being hit; saved with the shot when Mark Shot is tapped */}
+            {clubs.length > 0 && !onGreen && (
+              <ClubPicker clubs={clubs} selected={shotClub} onPick={setClubPick} />
+            )}
             <Text style={[type.body, { color: showWhy ? colors.text : colors.muted }]}>
               {showWhy && suggestion && shotYds != null
                 ? explainSuggestion(suggestion, shotYds, unit) +
@@ -636,7 +571,8 @@ export default function HoleView() {
                       holeShots.length === 0
                         ? "Tap Mark Shot where your ball is"
                         : `${holeShots.length} ${holeShots.length === 1 ? "shot" : "shots"} marked`,
-                      lastShotYds != null && `last shot ${formatYards(lastShotYds, unit)}`,
+                      lastShotYds != null &&
+                        `last shot ${formatYards(lastShotYds, unit)}${lastShotClub ? ` (${lastShotClub})` : ""}`,
                       onGreen && "you're on the green",
                     ]
                       .filter(Boolean)
@@ -714,6 +650,7 @@ function HoleArrow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Hole ${label}`}
+      hitSlop={4}
       style={({ pressed }) => ({
         position: "absolute",
         bottom: space(5),

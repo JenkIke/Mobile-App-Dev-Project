@@ -69,6 +69,8 @@ The shared project already has the `nearby-courses` function deployed, so `.env.
 - **Accounts:** create an account with email and password, or tap **Continue as guest**. Signed-in golfers stay signed in between launches.
 - **Round tracking works at a limited set of courses.** Hole layouts come from OpenStreetMap and are bundled with the app (`assets/courses/course-holes.json`). There are currently 6, all in the Calgary area: Maple Ridge, Lynx Ridge, McKenzie Meadows, Confederation Park, Lakeview and McCall Lake. On the Play tab they have a yellow pin and a **Tracking** badge, and only they show **Start round**. Every other course can still be found, saved as a favourite and opened in Google Maps. To add courses, see `scripts/fetch-course-holes.mjs`.
 - **Trying a round away from those courses:** in a development build (including Expo Go), tap **Test round** on the Play tab to play three short holes laid out where you are standing.
+- **Playing a round:** on Round Setup, choose 18, Front 9 or Back 9 (18-hole courses). On Hole View, pick the club before tapping **Mark Shot** (the suggested club is already selected). After the ball is in, par 4s and 5s ask whether you hit the fairway. Round Summary has **Share Round**.
+- **Club distances:** after a few tracked rounds, My Bag and Stats → Club distance show each club's GPS average from the shots you marked.
 - **Adding a round by hand:** Stats → **Add a round** records a round played anywhere, hole by hole.
 - **Distance units:** choose yards or metres on Profile → Edit Profile. Every golf distance in the app follows that setting.
 - **Guest mode:** guests can try everything, but their rounds and clubs are lost when the app closes. Create an account to save them on the phone and back rounds up to the cloud.
@@ -83,8 +85,9 @@ The shared project already has the `nearby-courses` function deployed, so `.env.
 | `npm run lint`      | Check code with ESLint (Expo config)            |
 | `npm run format`    | Format all files with Prettier                  |
 | `npm run typecheck` | Check TypeScript types without building the app |
+| `npm test`          | Run the unit tests in `/tests` (Jest)           |
 
-Run `npm run lint` and `npm run typecheck` before opening a pull request.
+Run `npm run lint`, `npm run typecheck` and `npm test` before opening a pull request.
 
 ## Project structure
 
@@ -100,17 +103,17 @@ Run `npm run lint` and `npm run typecheck` before opening a pull request.
 /scripts      Tool that builds the course hole data from OpenStreetMap
 /supabase     Database migrations and the nearby-courses Edge Function
 /design       Mockups, user flows and design exports (reference only)
-/tests        Unit tests
+/tests        Unit tests for the scoring, distance and club helpers
 ```
 
 ## Attributions
 
-- **Course hole data:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/). Fetched with the [Overpass API](https://overpass-api.de/) and checked on [Overpass Turbo](https://overpass-turbo.eu/). The credit is also shown in the app on the Round Setup and Hole View maps.
+- **Course hole data:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/). Fetched with the [Overpass API](https://overpass-api.de/) and checked on [Overpass Turbo](https://overpass-turbo.eu/). The credit is also shown in the app on the Round Setup, Hole View and Round Details maps.
 - **Course search and maps:** [Google Places API (New)](https://developers.google.com/maps/documentation/places/web-service) and Google Maps, through [`react-native-maps`](https://github.com/react-native-maps/react-native-maps) (MIT). Directions open in the Google Maps app.
 - **Icons:** [Ionicons](https://ionic.io/ionicons) (MIT), through [`@expo/vector-icons`](https://github.com/expo/vector-icons).
 - **Backend:** [Supabase](https://supabase.com/) (Auth, Postgres and Edge Functions).
 - **Framework and libraries:** [Expo](https://expo.dev/) and [React Native](https://reactnative.dev/) (MIT). Other packages are listed in `package.json`, each under its own licence.
-- **Design:** mockups, user flows and the logo were made by the team in Figma (see `/design`).
+- **Design:** mockups, user flows and the logo were made by the team in Figma (see `/design`). The app icon and splash image in `assets/images/` are rendered from the team logo (`design/assets/logo/logo-mark.svg`).
 
 ## AI disclosure
 

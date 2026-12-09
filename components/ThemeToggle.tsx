@@ -20,6 +20,7 @@ export default function ThemeToggle() {
             onPress={() => setMode(o.mode)}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
+            hitSlop={{ top: 6, bottom: 6 }}
             style={{
               paddingHorizontal: space(2),
               paddingVertical: space(1),

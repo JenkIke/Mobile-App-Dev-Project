@@ -11,6 +11,7 @@ import Chip from "@/components/Chip";
 import ScoreGrid from "@/components/ScoreGrid";
 import ShotMap from "@/components/ShotMap";
 import Stat from "@/components/Stat";
+import { MAP_ATTRIBUTION, TEST_COURSE_ID } from "@/services/courseHoles";
 import { useUnits } from "@/services/profile";
 import { useRounds } from "@/services/rounds";
 import { useTheme } from "@/theme";
@@ -142,7 +143,13 @@ export default function RoundDetails() {
           {putts !== null ? `  •  ${putts} putts` : ""}
         </Text>
 
-        <ShotMapSection holes={holes} selected={mapHole} onSelect={setMapHole} />
+        <ShotMapSection
+          holes={holes}
+          selected={mapHole}
+          onSelect={setMapHole}
+          // Test rounds are laid out where the golfer stood, not from OpenStreetMap
+          osmCredit={round.courseId !== TEST_COURSE_ID}
+        />
 
         {error && (
           <Text accessibilityRole="alert" style={[type.body, { color: colors.danger }]}>
@@ -179,10 +186,12 @@ function ShotMapSection({
   holes,
   selected,
   onSelect,
+  osmCredit,
 }: {
   holes: HoleScore[];
   selected: number | null;
   onSelect: (hole: number) => void;
+  osmCredit: boolean;
 }) {
   const { colors, type, space } = useTheme();
   const unit = useUnits();
@@ -239,6 +248,7 @@ function ShotMapSection({
         {dot(colors.accent, "Putt")}
       </View>
       <Text style={[type.body, { color: colors.muted }]}>{puttText}</Text>
+      {osmCredit && <Text style={[type.caption, { color: colors.muted }]}>{MAP_ATTRIBUTION}</Text>}
     </View>
   );
 }
